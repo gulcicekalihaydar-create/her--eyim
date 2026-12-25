@@ -19,32 +19,51 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    html,
+    html {
+      background: #000000;
+      scroll-behavior: smooth;
+    }
+
     body {
       background: #000000;
-      overflow: hidden;
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh;
+      overflow-x: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
       font-family: "Courier New", Courier, monospace;
       color: #ffe3ee;
       user-select: none;
       -webkit-user-select: none;
-      touch-action: manipulation;
+      touch-action: pan-y manipulation;
     }
 
-    canvas {
-      display: block;
+    body:not(.started) {
+      overflow: hidden;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    body.lightbox-open {
+      overflow: hidden;
+    }
+
+    /* Tüm sayfanın arkasında süzülen sabit kalp/harf katmanı */
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
       width: 100%;
-      height: 100%;
+      height: 100vh;
+      height: 100lvh;
+      display: block;
+      pointer-events: none;
+      z-index: 0;
     }
 
     /* Mobil güvenli giriş ekranı */
     .start-overlay {
       position: fixed;
       inset: 0;
-      z-index: 50;
-      background: rgba(0, 0, 0, 0.72);
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.74);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -57,11 +76,7 @@
       transition: opacity 0.6s ease;
     }
 
-    .start-overlay.hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
-
+    .start-overlay.hidden,
     .start-overlay.pending {
       opacity: 0;
       pointer-events: none;
@@ -108,8 +123,24 @@
       70% { transform: scale(1.0); }
     }
 
+    /* 1. BÖLÜM: BUKET ANİMASYONU (Tam Ekran) */
+    .hero {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100svh;
+      z-index: 2;
+      overflow: hidden;
+    }
+
+    #scene {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
     .text-layer {
-      position: fixed;
+      position: absolute;
       inset: 0;
       pointer-events: none;
       display: flex;
@@ -117,9 +148,9 @@
       justify-content: space-between;
       align-items: center;
       padding:
-        calc(24px + env(safe-area-inset-top))
+        calc(22px + env(safe-area-inset-top))
         16px
-        calc(72px + env(safe-area-inset-bottom));
+        calc(98px + env(safe-area-inset-bottom));
       text-align: center;
       z-index: 10;
     }
@@ -161,14 +192,410 @@
       51%, 100% { opacity: 0; }
     }
 
+    /* Aşağı kaydırma göstergesi */
+    .scroll-hint {
+      position: absolute;
+      left: 50%;
+      bottom: calc(58px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 15;
+      background: transparent;
+      border: none;
+      color: rgba(255, 198, 224, 0.88);
+      font-family: inherit;
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+      text-shadow: 0 0 10px rgba(255, 65, 140, 0.75);
+      animation: floatArrow 1.8s ease-in-out infinite;
+    }
+
+    .scroll-hint.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    @keyframes floatArrow {
+      0%, 100% { transform: translate(-50%, 0); }
+      50% { transform: translate(-50%, 5px); }
+    }
+
+    /* 2. BÖLÜM: FOTOĞRAF ANILARI (img1 .. img20) */
+    .gallery-section {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      padding:
+        48px
+        18px
+        calc(108px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .gallery-header {
+      text-align: center;
+      margin-bottom: 42px;
+      max-width: 440px;
+    }
+
+    .ascii-divider {
+      color: rgba(255, 110, 175, 0.8);
+      font-size: 0.9rem;
+      letter-spacing: 0.22em;
+      margin-bottom: 14px;
+      text-shadow: 0 0 12px rgba(255, 65, 140, 0.65);
+    }
+
+    .gallery-title {
+      font-size: clamp(1.35rem, 5.5vw, 1.9rem);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: #fff0f6;
+      text-shadow:
+        0 0 12px rgba(255, 65, 140, 0.82),
+        0 0 28px rgba(255, 65, 140, 0.42);
+      margin-bottom: 10px;
+    }
+
+    .gallery-subtitle {
+      font-size: clamp(0.8rem, 3.2vw, 0.92rem);
+      color: rgba(255, 214, 232, 0.78);
+      letter-spacing: 0.05em;
+      line-height: 1.5;
+    }
+
+    .gallery-list {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Fotoğraflar arasındaki noktalı/kalpli dikey çizgi */
+    .memory-connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      margin: 14px 0;
+      color: rgba(255, 105, 170, 0.55);
+      font-size: 0.75rem;
+      line-height: 1;
+      opacity: 0;
+      transform: scaleY(0.5);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .memory-connector.is-visible {
+      opacity: 1;
+      transform: scaleY(1);
+    }
+
+    .memory-connector .conn-heart {
+      color: #ff4f93;
+      text-shadow: 0 0 8px rgba(255, 65, 140, 0.8);
+      font-size: 0.78rem;
+    }
+
+    /* Tek tek kaydırınca beliren fotoğraf kartları */
+    .reveal {
+      opacity: 0;
+      transform: translateY(44px) scale(0.94);
+      transition:
+        opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .memory-card {
+      width: 100%;
+      background: rgba(10, 2, 7, 0.9);
+      border: 1px solid rgba(255, 118, 178, 0.48);
+      border-radius: 10px;
+      padding: 12px 12px 16px;
+      box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.65),
+        0 0 22px rgba(255, 65, 140, 0.14);
+      cursor: pointer;
+      opacity: 0;
+      transform: translateY(52px) scale(0.93) rotate(0deg);
+      transition:
+        opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.3s ease,
+        box-shadow 0.3s ease;
+      will-change: opacity, transform;
+    }
+
+    .memory-card.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1) rotate(var(--tilt, 0deg));
+    }
+
+    .memory-card.is-visible:active,
+    .memory-card.is-visible:hover {
+      border-color: rgba(255, 165, 206, 0.95);
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.72),
+        0 0 28px rgba(255, 65, 140, 0.32);
+    }
+
+    .memory-img-wrap {
+      width: 100%;
+      min-height: 220px;
+      background: #060104;
+      border: 1px solid rgba(255, 180, 214, 0.18);
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .memory-img-wrap.loaded {
+      min-height: 0;
+    }
+
+    .memory-img-wrap::after {
+      content: "♥";
+      position: absolute;
+      color: rgba(255, 85, 152, 0.45);
+      font-size: 1.4rem;
+      animation: heartBeat 1.6s ease-in-out infinite;
+    }
+
+    .memory-img-wrap.loaded::after,
+    .memory-img-wrap.failed::after {
+      display: none;
+    }
+
+    .memory-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 70vh;
+      max-height: 70dvh;
+      object-fit: contain;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    .memory-img-wrap.loaded .memory-img {
+      opacity: 1;
+    }
+
+    .memory-missing {
+      padding: 36px 16px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: rgba(255, 175, 210, 0.65);
+      letter-spacing: 0.06em;
+    }
+
+    .memory-footer {
+      margin-top: 12px;
+      padding: 0 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      color: rgba(255, 214, 232, 0.85);
+    }
+
+    .memory-footer .meta-heart {
+      color: #ff3b8d;
+      text-shadow: 0 0 8px rgba(255, 59, 141, 0.85);
+    }
+
+    .memory-caption {
+      margin-top: 8px;
+      padding: 0 4px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      color: #ffeaf3;
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+
+    /* Kapanış Kartı */
+    .closing-card {
+      margin-top: 56px;
+      width: 100%;
+      max-width: 440px;
+      background: rgba(12, 2, 8, 0.88);
+      border: 1px solid rgba(255, 128, 184, 0.55);
+      border-radius: 14px;
+      padding: 32px 22px;
+      text-align: center;
+      box-shadow: 0 0 32px rgba(255, 65, 140, 0.18);
+    }
+
+    .closing-heart {
+      font-size: 2.3rem;
+      color: #ff3388;
+      text-shadow: 0 0 18px rgba(255, 51, 136, 0.9);
+      animation: heartBeat 1.5s ease-in-out infinite;
+      margin-bottom: 12px;
+    }
+
+    .closing-title {
+      font-size: clamp(1.1rem, 4.4vw, 1.45rem);
+      font-weight: 700;
+      color: #fff2f7;
+      letter-spacing: 0.08em;
+      text-shadow: 0 0 14px rgba(255, 65, 140, 0.7);
+      margin-bottom: 10px;
+    }
+
+    .closing-sub {
+      font-size: 0.86rem;
+      color: rgba(255, 214, 232, 0.82);
+      line-height: 1.6;
+      margin-bottom: 22px;
+    }
+
+    .back-top-btn {
+      background: rgba(255, 79, 147, 0.16);
+      color: #ffe3ee;
+      border: 1px solid rgba(255, 128, 184, 0.65);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .back-top-btn:active,
+    .back-top-btn:hover {
+      background: rgba(255, 79, 147, 0.34);
+      box-shadow: 0 0 16px rgba(255, 79, 147, 0.5);
+    }
+
+    /* Tam ekran fotoğraf görüntüleyici (Lightbox) */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.94);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding:
+        calc(20px + env(safe-area-inset-top))
+        12px
+        calc(24px + env(safe-area-inset-bottom));
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .lightbox.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .lb-top {
+      position: absolute;
+      top: calc(14px + env(safe-area-inset-top));
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      letter-spacing: 0.12em;
+      color: #ffd6e7;
+    }
+
+    .lb-close,
+    .lb-nav {
+      background: rgba(255, 79, 147, 0.16);
+      color: #ffeaf3;
+      border: 1px solid rgba(255, 130, 185, 0.55);
+      border-radius: 999px;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease;
+    }
+
+    .lb-close {
+      width: 38px;
+      height: 38px;
+      font-size: 1.3rem;
+    }
+
+    .lb-img {
+      max-width: 94vw;
+      max-height: 74vh;
+      max-height: 74dvh;
+      object-fit: contain;
+      border: 1px solid rgba(255, 135, 190, 0.45);
+      border-radius: 8px;
+      box-shadow: 0 0 32px rgba(255, 65, 140, 0.22);
+    }
+
+    .lb-caption {
+      margin-top: 12px;
+      min-height: 1.2rem;
+      font-size: 0.88rem;
+      color: #ffe3ee;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    .lb-controls {
+      margin-top: 16px;
+      display: flex;
+      gap: 22px;
+    }
+
+    .lb-nav {
+      width: 44px;
+      height: 44px;
+      font-size: 1.4rem;
+    }
+
+    .lb-close:active,
+    .lb-nav:active,
+    .lb-close:hover,
+    .lb-nav:hover {
+      background: rgba(255, 79, 147, 0.36);
+    }
+
+    /* Sabit Müzik ve Tekrar Oynat Butonları */
     .music-btn,
     .replay-btn {
       position: fixed;
       bottom: calc(16px + env(safe-area-inset-bottom));
-      z-index: 20;
-      background: rgba(255, 79, 147, 0.14);
+      z-index: 30;
+      background: rgba(12, 2, 8, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       color: #ffd6e7;
-      border: 1px solid rgba(255, 105, 166, 0.5);
+      border: 1px solid rgba(255, 105, 166, 0.52);
       padding: 9px 14px;
       border-radius: 999px;
       font-family: inherit;
@@ -219,17 +646,61 @@
   </style>
 </head>
 <body>
-  <canvas id="scene"></canvas>
+  <!-- Tüm sayfada arkada süzülen pembe kalpler/harfler -->
+  <canvas id="bgCanvas"></canvas>
 
+  <!-- Mobil güvenli giriş ekranı -->
   <div class="start-overlay pending" id="startOverlay" role="button" tabindex="0" aria-label="Sürprizi aç">
     <div class="start-heart">♥</div>
     <div class="start-title">Selenayıma</div>
     <div class="start-pill">Dokun ve aç ♪</div>
   </div>
 
-  <div class="text-layer">
-    <div class="message-top" id="topText"></div>
-    <div class="message-bottom" id="bottomText"></div>
+  <!-- 1. BÖLÜM: BUKET SAHNESİ -->
+  <section class="hero" id="heroSection">
+    <canvas id="scene"></canvas>
+
+    <div class="text-layer">
+      <div class="message-top" id="topText"></div>
+      <div class="message-bottom" id="bottomText"></div>
+    </div>
+
+    <button class="scroll-hint" id="scrollHint" type="button">
+      <span>↓</span>
+      <span>Anılarımız</span>
+    </button>
+  </section>
+
+  <!-- 2. BÖLÜM: KAYDIRDIKÇA GELEN FOTOĞRAFLAR (img1 .. img20) -->
+  <section class="gallery-section" id="memories">
+    <div class="gallery-header reveal">
+      <div class="ascii-divider">──── ♥ ────</div>
+      <h2 class="gallery-title">Anılarımız</h2>
+      <p class="gallery-subtitle">Aşağı kaydırdıkça her anımız tek tek belirsin...</p>
+    </div>
+
+    <div class="gallery-list" id="galleryList"></div>
+
+    <footer class="closing-card reveal">
+      <div class="closing-heart">♥</div>
+      <div class="closing-title">Seni Çok Seviyorum, Selenayım</div>
+      <p class="closing-sub">İyi ki varsın, Her Şeyim.<br />Daha nice güzel anılara...</p>
+      <button class="back-top-btn" id="backTopBtn" type="button">↑ Başa Dön</button>
+    </footer>
+  </section>
+
+  <!-- Tam ekran fotoğraf görüntüleyici -->
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <div class="lb-top">
+      <span id="lbCounter">01 / 20</span>
+      <button class="lb-close" id="lbClose" type="button" aria-label="Kapat">×</button>
+    </div>
+    <img class="lb-img" id="lbImg" alt="Büyütülmüş anı" />
+    <div class="lb-caption" id="lbCaption"></div>
+    <div class="lb-controls">
+      <button class="lb-nav" id="lbPrev" type="button" aria-label="Önceki">‹</button>
+      <button class="lb-nav" id="lbNext" type="button" aria-label="Sonraki">›</button>
+    </div>
   </div>
 
   <!-- Aynı klasördeki s.mp3 dosyasını çalar -->
@@ -239,14 +710,35 @@
   <button class="replay-btn" id="replayBtn" type="button">↻ Tekrar Oynat</button>
 
   <script>
+    if ("scrollRestoration" in history) {
+      history.scrollRestoration = "manual";
+    }
+    window.scrollTo(0, 0);
+
+    const bgCanvas = document.getElementById("bgCanvas");
+    const bgCtx = bgCanvas.getContext("2d");
+    const heroSection = document.getElementById("heroSection");
     const canvas = document.getElementById("scene");
     const ctx = canvas.getContext("2d");
     const topTextEl = document.getElementById("topText");
     const bottomTextEl = document.getElementById("bottomText");
+    const scrollHint = document.getElementById("scrollHint");
     const replayBtn = document.getElementById("replayBtn");
+    const backTopBtn = document.getElementById("backTopBtn");
     const bgMusic = document.getElementById("bgMusic");
     const musicBtn = document.getElementById("musicBtn");
     const startOverlay = document.getElementById("startOverlay");
+    const galleryList = document.getElementById("galleryList");
+
+    // --- İSTERSEN HER FOTOĞRAFIN ALTINA KISA NOT EKLEYEBİLİRSİN ---
+    const TOTAL_IMAGES = 20;
+    const IMAGE_FOLDER = "img";
+    const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "JPG", "JPEG", "PNG", "WEBP"];
+    const CAPTIONS = {
+      // Örnek:
+      // 1: "İlk buluşmamız ♥",
+      // 2: "Bu anı hiç unutmayacağım",
+    };
 
     // --- MÜZİK VE ARKA PLAN OYNATMA (s.mp3) ---
     let started = false;
@@ -271,9 +763,7 @@
           userPaused = true;
           bgMusic.pause();
         });
-      } catch (e) {
-        // Desteklemeyen tarayıcılarda sessizce geç
-      }
+      } catch (e) {}
     }
 
     function updateMusicUI() {
@@ -307,10 +797,10 @@
       document.body.classList.add("started");
       setupMediaSession();
       updateMusicUI();
+      resizeHero();
     }
 
     function tryAutoStart() {
-      // Tarayıcı izin veriyorsa otomatik oynat; engellerse dokun-aç ekranını göster
       const fallbackTimer = setTimeout(() => {
         if (!started) showOverlay();
       }, 450);
@@ -332,7 +822,6 @@
       }
     }
 
-    // iOS Safari'de ses kilidini açmak için play() doğrudan click içinde senkron çağrılır
     function handleStartTap() {
       userPaused = false;
       const p = bgMusic.play();
@@ -340,9 +829,7 @@
         p.then(() => {
           setupMediaSession();
           updateMusicUI();
-        }).catch(() => {
-          updateMusicUI();
-        });
+        }).catch(() => updateMusicUI());
       }
       startExperience();
     }
@@ -358,7 +845,6 @@
     bgMusic.addEventListener("play", updateMusicUI);
     bgMusic.addEventListener("pause", updateMusicUI);
 
-    // Arka plana geçince ASLA durdurma; geri dönünce OS kestiyse devam ettir
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && started && !userPaused && bgMusic.paused) {
         bgMusic.play().catch(() => {});
@@ -379,21 +865,51 @@
       }
     });
 
-    // --- SAHNE AYARLARI ---
-    let W = 0;
-    let H = 0;
+    scrollHint.addEventListener("click", () => {
+      document.getElementById("memories").scrollIntoView({ behavior: "smooth" });
+    });
+
+    backTopBtn.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    // --- CANVAS BOYUTLARI ---
+    let bgW = 0;
+    let bgH = 0;
+    let heroW = 0;
+    let heroH = 0;
     let DPR = 1;
 
-    function resize() {
+    function resizeBg() {
       DPR = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth;
-      H = window.innerHeight;
-      canvas.width = Math.floor(W * DPR);
-      canvas.height = Math.floor(H * DPR);
+      const w = bgCanvas.clientWidth || window.innerWidth;
+      const h = bgCanvas.clientHeight || window.innerHeight;
+      if (w === bgW && Math.abs(h - bgH) < 4) return;
+      bgW = w;
+      bgH = h;
+      bgCanvas.width = Math.floor(bgW * DPR);
+      bgCanvas.height = Math.floor(bgH * DPR);
+      bgCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+
+    function resizeHero() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      const w = heroSection.clientWidth || window.innerWidth;
+      const h = heroSection.clientHeight || window.innerHeight;
+      if (w === heroW && h === heroH) return;
+      heroW = w;
+      heroH = h;
+      canvas.width = Math.floor(heroW * DPR);
+      canvas.height = Math.floor(heroH * DPR);
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     }
-    window.addEventListener("resize", resize);
-    resize();
+
+    window.addEventListener("resize", () => {
+      resizeBg();
+      resizeHero();
+    });
+    resizeBg();
+    resizeHero();
 
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const lerp = (a, b, t) => a + (b - a) * t;
@@ -434,7 +950,7 @@
       };
     }
 
-    // 1) SADECE KENAR ÇİZGİLERİNDEN oluşan buket kâğıdı
+    // 1) BUKET KÂĞIDI (yalnızca kenarlar)
     function addEdgePath(target, pts, opts = {}) {
       const step = opts.step || 4.8;
       const doubleStroke = opts.double !== false;
@@ -460,16 +976,7 @@
           const x = lerp(a.x, b.x, t);
           const y = lerp(a.y, b.y, t);
 
-          target.push({
-            x,
-            y,
-            ch,
-            alpha,
-            size,
-            layer,
-            bold,
-            phase: rand() * Math.PI * 2,
-          });
+          target.push({ x, y, ch, alpha, size, layer, bold, phase: rand() * Math.PI * 2 });
 
           if (doubleStroke && k % 2 === 0) {
             target.push({
@@ -499,125 +1006,24 @@
 
     const paperEdges = [];
 
-    // ARKA KENARLAR
-    addQuadEdge(
-      paperEdges,
-      { x: -18, y: 92 },
-      { x: -90, y: 26 },
-      { x: -156, y: -46 },
-      { layer: "back", size: 11.5, alpha: 1, step: 4.5 }
-    );
-    addQuadEdge(
-      paperEdges,
-      { x: 18, y: 92 },
-      { x: 90, y: 26 },
-      { x: 156, y: -46 },
-      { layer: "back", size: 11.5, alpha: 1, step: 4.5 }
-    );
-    addEdgePath(
-      paperEdges,
-      [
-        { x: -156, y: -46 },
-        { x: -144, y: -130 },
-        { x: -100, y: -166 },
-        { x: -66, y: -142 },
-      ],
-      { layer: "back", size: 11, alpha: 0.96, step: 4.6 }
-    );
-    addEdgePath(
-      paperEdges,
-      [
-        { x: 156, y: -46 },
-        { x: 144, y: -130 },
-        { x: 100, y: -166 },
-        { x: 66, y: -142 },
-      ],
-      { layer: "back", size: 11, alpha: 0.96, step: 4.6 }
-    );
-    addEdgePath(
-      paperEdges,
-      [
-        { x: -66, y: -142 },
-        { x: -36, y: -180 },
-        { x: 0, y: -192 },
-        { x: 36, y: -180 },
-        { x: 66, y: -142 },
-      ],
-      { layer: "back", size: 11, alpha: 0.95, step: 4.6 }
-    );
+    addQuadEdge(paperEdges, { x: -18, y: 92 }, { x: -102, y: 24 }, { x: -186, y: -48 }, { layer: "back", size: 11.5, alpha: 1, step: 4.6 });
+    addQuadEdge(paperEdges, { x: 18, y: 92 }, { x: 102, y: 24 }, { x: 186, y: -48 }, { layer: "back", size: 11.5, alpha: 1, step: 4.6 });
+    addEdgePath(paperEdges, [{ x: -186, y: -48 }, { x: -172, y: -148 }, { x: -118, y: -192 }, { x: -78, y: -166 }], { layer: "back", size: 11, alpha: 0.96, step: 4.6 });
+    addEdgePath(paperEdges, [{ x: 186, y: -48 }, { x: 172, y: -148 }, { x: 118, y: -192 }, { x: 78, y: -166 }], { layer: "back", size: 11, alpha: 0.96, step: 4.6 });
+    addEdgePath(paperEdges, [{ x: -78, y: -166 }, { x: -42, y: -206 }, { x: 0, y: -220 }, { x: 42, y: -206 }, { x: 78, y: -166 }], { layer: "back", size: 11, alpha: 0.95, step: 4.6 });
 
-    // ÖN KENARLAR (içi boş)
-    addQuadEdge(
-      paperEdges,
-      { x: -156, y: -46 },
-      { x: -100, y: -2 },
-      { x: -20, y: 92 },
-      { layer: "front", size: 10.5, alpha: 0.92, step: 4.8 }
-    );
-    addQuadEdge(
-      paperEdges,
-      { x: 156, y: -46 },
-      { x: 100, y: -2 },
-      { x: 20, y: 92 },
-      { layer: "front", size: 10.5, alpha: 0.92, step: 4.8 }
-    );
-    addQuadEdge(
-      paperEdges,
-      { x: -132, y: -22 },
-      { x: -62, y: 24 },
-      { x: 0, y: 42 },
-      { layer: "front", size: 9.5, alpha: 0.72, step: 5.8, double: false, bold: false }
-    );
-    addQuadEdge(
-      paperEdges,
-      { x: 132, y: -22 },
-      { x: 62, y: 24 },
-      { x: 0, y: 42 },
-      { layer: "front", size: 9.5, alpha: 0.72, step: 5.8, double: false, bold: false }
-    );
-    addQuadEdge(
-      paperEdges,
-      { x: -10, y: 92 },
-      { x: -36, y: 56 },
-      { x: -68, y: 18 },
-      { layer: "front", size: 8.5, alpha: 0.48, step: 6.5, double: false, bold: false }
-    );
-    addQuadEdge(
-      paperEdges,
-      { x: 10, y: 92 },
-      { x: 36, y: 56 },
-      { x: 68, y: 18 },
-      { layer: "front", size: 8.5, alpha: 0.48, step: 6.5, double: false, bold: false }
-    );
+    addQuadEdge(paperEdges, { x: -186, y: -48 }, { x: -124, y: 14 }, { x: -20, y: 92 }, { layer: "front", size: 10.5, alpha: 0.92, step: 4.8 });
+    addQuadEdge(paperEdges, { x: 186, y: -48 }, { x: 124, y: 14 }, { x: 20, y: 92 }, { layer: "front", size: 10.5, alpha: 0.92, step: 4.8 });
+    addQuadEdge(paperEdges, { x: -152, y: -18 }, { x: -70, y: 38 }, { x: 0, y: 52 }, { layer: "front", size: 9.5, alpha: 0.72, step: 5.8, double: false, bold: false });
+    addQuadEdge(paperEdges, { x: 152, y: -18 }, { x: 70, y: 38 }, { x: 0, y: 52 }, { layer: "front", size: 9.5, alpha: 0.72, step: 5.8, double: false, bold: false });
+    addQuadEdge(paperEdges, { x: -10, y: 92 }, { x: -42, y: 62 }, { x: -78, y: 30 }, { layer: "front", size: 8.5, alpha: 0.48, step: 6.5, double: false, bold: false });
+    addQuadEdge(paperEdges, { x: 10, y: 92 }, { x: 42, y: 62 }, { x: 78, y: 30 }, { layer: "front", size: 8.5, alpha: 0.48, step: 6.5, double: false, bold: false });
 
-    // ALT ETEK KENARLARI
-    addQuadEdge(
-      paperEdges,
-      { x: -16, y: 94 },
-      { x: -46, y: 142 },
-      { x: -72, y: 194 },
-      { layer: "front", size: 11.2, alpha: 0.98, step: 4.5 }
-    );
-    addQuadEdge(
-      paperEdges,
-      { x: 16, y: 94 },
-      { x: 46, y: 142 },
-      { x: 72, y: 194 },
-      { layer: "front", size: 11.2, alpha: 0.98, step: 4.5 }
-    );
-    addEdgePath(
-      paperEdges,
-      [
-        { x: -72, y: 194 },
-        { x: -36, y: 184 },
-        { x: 0, y: 199 },
-        { x: 36, y: 184 },
-        { x: 72, y: 194 },
-      ],
-      { layer: "front", size: 10.5, alpha: 0.94, step: 4.8 }
-    );
+    addQuadEdge(paperEdges, { x: -16, y: 94 }, { x: -46, y: 142 }, { x: -72, y: 194 }, { layer: "front", size: 11.2, alpha: 0.98, step: 4.5 });
+    addQuadEdge(paperEdges, { x: 16, y: 94 }, { x: 46, y: 142 }, { x: 72, y: 194 }, { layer: "front", size: 11.2, alpha: 0.98, step: 4.5 });
+    addEdgePath(paperEdges, [{ x: -72, y: 194 }, { x: -36, y: 184 }, { x: 0, y: 199 }, { x: 36, y: 184 }, { x: 72, y: 194 }], { layer: "front", size: 10.5, alpha: 0.94, step: 4.8 });
 
-    // 2) BÜYÜTÜLMÜŞ, DOLGUN VE NET AYRILMIŞ 8 GÜL
+    // 2) 8 BÜYÜK GÜL
     function createRose(config) {
       const particles = [];
       const layers = config.layers || 6;
@@ -625,135 +1031,73 @@
 
       for (let l = 0; l < layers; l++) {
         const lt = l / (layers - 1);
-        const baseR = lerp(4.2, config.radius, lt);
+        const baseR = lerp(4.8, config.radius, lt);
         const petals = 5 + Math.floor(lt * 2);
-        const count = Math.floor(8 + l * 6.5);
+        const count = Math.floor(8 + l * 7.2);
 
         for (let i = 0; i < count; i++) {
           const theta = (i / count) * Math.PI * 2 + l * 0.62 + config.rotOffset;
-          const wave = Math.sin(theta * petals + l * 1.1) * (0.075 + lt * 0.035);
+          const wave = Math.sin(theta * petals + l * 1.1) * (0.08 + lt * 0.035);
           const r = baseR * (1 + wave);
 
           const lx = Math.cos(theta) * r;
           const ly = Math.sin(theta) * r * 0.86;
 
-          let color;
-          let size;
-          let isEdge = false;
+          let color, size, isEdge = false;
           if (l === 0) {
-            color = "rgb(188, 22, 86)";
-            size = 5.4;
+            color = "rgb(190, 22, 88)";
+            size = 6.0;
           } else if (l === layers - 1) {
-            color = wave > 0 ? "rgb(255, 220, 239)" : "rgb(255, 178, 219)";
-            size = 7.3;
+            color = wave > 0 ? "rgb(255, 222, 240)" : "rgb(255, 178, 220)";
+            size = 8.1;
             isEdge = true;
           } else {
             const b = clamp(0.22 + lt * 0.72 + (wave > 0 ? 0.1 : -0.04), 0, 1);
             const red = Math.round(lerp(180, 255, Math.pow(b, 0.62)));
-            const green = Math.round(lerp(24, 136, Math.pow(b, 1.75)));
-            const blue = Math.round(lerp(88, 196, Math.pow(b, 1.25)));
+            const green = Math.round(lerp(24, 138, Math.pow(b, 1.75)));
+            const blue = Math.round(lerp(88, 198, Math.pow(b, 1.25)));
             color = `rgb(${red},${green},${blue})`;
-            size = lerp(5.5, 6.9, lt);
+            size = lerp(6.1, 7.6, lt);
           }
 
-          const ch =
-            lt < 0.3
-              ? DARK_CHARS[charIndex % DARK_CHARS.length]
-              : ROSE_CHARS[charIndex % ROSE_CHARS.length];
+          const ch = lt < 0.3 ? DARK_CHARS[charIndex % DARK_CHARS.length] : ROSE_CHARS[charIndex % ROSE_CHARS.length];
           charIndex++;
 
-          particles.push({
-            lx,
-            ly,
-            lt,
-            ch,
-            color,
-            size: size * (config.fontScale || 1),
-            phase: rand() * Math.PI * 2,
-            isEdge,
-          });
+          particles.push({ lx, ly, lt, ch, color, size: size * (config.fontScale || 1), phase: rand() * Math.PI * 2, isEdge });
         }
       }
-
       return { ...config, particles };
     }
 
-    // Açılma sırası: 1. Ortadaki -> 2. Ortanın yukarısı -> 3-8. Saat yönünün tersine tek tek
     const roses = [
-      createRose({
-        x: 0, y: -76, radius: 37, layers: 7, fontScale: 1.08,
-        rotOffset: 0.0, isCenter: true, openStart: 0.35, openDuration: 2.0,
-        stemCurve: 4, stemEndX: 1,
-      }),
-      createRose({
-        x: 0, y: -156, radius: 31, layers: 6, fontScale: 1.04,
-        rotOffset: 1.1, openStart: 3.6, openDuration: 1.7,
-        stemCurve: -15, stemEndX: -2,
-      }),
-      createRose({
-        x: -84, y: -118, radius: 31, layers: 6, fontScale: 1.04,
-        rotOffset: 0.4, openStart: 5.1, openDuration: 1.7,
-        stemCurve: -58, stemEndX: -9,
-      }),
-      createRose({
-        x: -110, y: -48, radius: 31, layers: 6, fontScale: 1.04,
-        rotOffset: 2.3, openStart: 6.6, openDuration: 1.7,
-        stemCurve: -72, stemEndX: -13,
-      }),
-      createRose({
-        x: -50, y: -6, radius: 31, layers: 6, fontScale: 1.04,
-        rotOffset: 0.2, openStart: 8.1, openDuration: 1.7,
-        stemCurve: -32, stemEndX: -5,
-      }),
-      createRose({
-        x: 50, y: -6, radius: 31, layers: 6, fontScale: 1.04,
-        rotOffset: 2.7, openStart: 9.6, openDuration: 1.7,
-        stemCurve: 32, stemEndX: 5,
-      }),
-      createRose({
-        x: 110, y: -48, radius: 31, layers: 6, fontScale: 1.04,
-        rotOffset: 0.8, openStart: 11.1, openDuration: 1.7,
-        stemCurve: 72, stemEndX: 13,
-      }),
-      createRose({
-        x: 84, y: -118, radius: 31, layers: 6, fontScale: 1.04,
-        rotOffset: 1.9, openStart: 12.6, openDuration: 1.7,
-        stemCurve: 58, stemEndX: 9,
-      }),
+      createRose({ x: 0, y: -82, radius: 44, layers: 7, fontScale: 1.14, rotOffset: 0.0, isCenter: true, openStart: 0.35, openDuration: 2.0, stemCurve: 4, stemEndX: 1 }),
+      createRose({ x: 0, y: -172, radius: 36.5, layers: 6, fontScale: 1.10, rotOffset: 1.1, openStart: 3.6, openDuration: 1.7, stemCurve: -18, stemEndX: -2 }),
+      createRose({ x: -96, y: -136, radius: 36.5, layers: 6, fontScale: 1.10, rotOffset: 0.4, openStart: 5.1, openDuration: 1.7, stemCurve: -66, stemEndX: -9 }),
+      createRose({ x: -130, y: -54, radius: 36.5, layers: 6, fontScale: 1.10, rotOffset: 2.3, openStart: 6.6, openDuration: 1.7, stemCurve: -84, stemEndX: -13 }),
+      createRose({ x: -56, y: -4, radius: 36.5, layers: 6, fontScale: 1.10, rotOffset: 0.2, openStart: 8.1, openDuration: 1.7, stemCurve: -38, stemEndX: -5 }),
+      createRose({ x: 56, y: -4, radius: 36.5, layers: 6, fontScale: 1.10, rotOffset: 2.7, openStart: 9.6, openDuration: 1.7, stemCurve: 38, stemEndX: 5 }),
+      createRose({ x: 130, y: -54, radius: 36.5, layers: 6, fontScale: 1.10, rotOffset: 0.8, openStart: 11.1, openDuration: 1.7, stemCurve: 84, stemEndX: 13 }),
+      createRose({ x: 96, y: -136, radius: 36.5, layers: 6, fontScale: 1.10, rotOffset: 1.9, openStart: 12.6, openDuration: 1.7, stemCurve: 66, stemEndX: 9 }),
     ];
 
-    // 3) HER GÜLÜN KENDİ YEŞİL SAPI
+    // 3) SAPLAR
     const stems = [];
     for (let i = 0; i < roses.length; i++) {
       const r = roses[i];
       const p0 = { x: r.x, y: r.y };
       const p2 = { x: r.stemEndX ?? r.x * 0.14, y: 92 };
-      const p1 = {
-        x: r.stemCurve ?? r.x * 0.62,
-        y: lerp(p0.y, p2.y, 0.5),
-      };
+      const p1 = { x: r.stemCurve ?? r.x * 0.62, y: lerp(p0.y, p2.y, 0.5) };
       const pts = [];
-      const steps = 32;
-      for (let s = 0; s <= steps; s++) {
-        const t = s / steps;
+      for (let s = 0; s <= 32; s++) {
+        const t = s / 32;
         const q = quadPoint(p0, p1, p2, t);
-        pts.push({
-          x: q.x,
-          y: q.y,
-          ch: charForAngle(q.dx, q.dy),
-          t,
-          color: s % 3 === 0 ? "rgb(82, 200, 116)" : "rgb(44, 152, 78)",
-          size: 8.6,
-        });
+        pts.push({ x: q.x, y: q.y, ch: charForAngle(q.dx, q.dy), t, color: s % 3 === 0 ? "rgb(82, 200, 116)" : "rgb(44, 152, 78)", size: 8.6 });
       }
       stems.push(pts);
     }
 
-    // Kurdele altından sarkan sap uçları
     const lowerStems = [];
-    const lowerOffsets = [-13, -8, -3, 2, 7, 12];
-    for (let i = 0; i < lowerOffsets.length; i++) {
-      const ox = lowerOffsets[i];
+    for (const ox of [-13, -8, -3, 2, 7, 12]) {
       const p0 = { x: ox * 0.5, y: 96 };
       const p2 = { x: ox * 1.9 + (rand() - 0.5) * 6, y: 158 + rand() * 22 };
       const p1 = { x: ox * 1.15, y: 130 };
@@ -761,27 +1105,17 @@
       for (let s = 0; s <= 14; s++) {
         const t = s / 14;
         const q = quadPoint(p0, p1, p2, t);
-        pts.push({
-          x: q.x,
-          y: q.y,
-          ch: charForAngle(q.dx, q.dy),
-          color: "rgb(46, 140, 74)",
-          size: 8.2,
-          t,
-        });
+        pts.push({ x: q.x, y: q.y, ch: charForAngle(q.dx, q.dy), color: "rgb(46, 140, 74)", size: 8.2, t });
       }
       lowerStems.push(pts);
     }
 
-    // 4) BUKETTEN ÇIKAN YAPRAKLI BİTKİ DALLARI
+    // 4) YAPRAKLI BİTKİ DALLARI
     const LEAF_CHARS = ["v", "y", "*", "#", "&", "o"];
     const branches = [];
 
     function createBranch(p0, p1, p2, config = {}) {
-      const stemPts = [];
-      const leaves = [];
-      const twigs = [];
-      const buds = [];
+      const stemPts = [], leaves = [], twigs = [], buds = [];
       const segments = config.segments || 22;
       const leafPairs = config.leafPairs || 4;
       const swayPhase = rand() * Math.PI * 2;
@@ -791,14 +1125,7 @@
       for (let i = 0; i <= segments; i++) {
         const t = i / segments;
         const q = quadPoint(p0, p1, p2, t);
-        stemPts.push({
-          x: q.x,
-          y: q.y,
-          ch: charForAngle(q.dx, q.dy),
-          t,
-          color: t > 0.7 ? "rgb(100, 220, 128)" : "rgb(52, 175, 88)",
-          size: lerp(9.0, 7.2, t),
-        });
+        stemPts.push({ x: q.x, y: q.y, ch: charForAngle(q.dx, q.dy), t, color: t > 0.7 ? "rgb(100, 220, 128)" : "rgb(52, 175, 88)", size: lerp(9.0, 7.2, t) });
       }
 
       for (let k = 1; k <= leafPairs; k++) {
@@ -806,33 +1133,23 @@
         const q = quadPoint(p0, p1, p2, t);
         const tangentAngle = Math.atan2(q.dy, q.dx);
         const twigLen = lerp(19, 10, t) * (config.leafScale || 1);
-
         const sides = k === leafPairs ? [0] : [-1, 1];
+
         for (const side of sides) {
           const branchAngle = tangentAngle + side * (0.68 + (rand() - 0.5) * 0.22);
           const tx = q.x + Math.cos(branchAngle) * twigLen;
           const ty = q.y + Math.sin(branchAngle) * twigLen;
 
           if (side !== 0) {
-            const subSteps = 3;
-            for (let s = 1; s <= subSteps; s++) {
-              const st = s / subSteps;
-              twigs.push({
-                x: lerp(q.x, tx, st),
-                y: lerp(q.y, ty, st),
-                ch: charForAngle(Math.cos(branchAngle), Math.sin(branchAngle)),
-                t,
-                size: 7.4,
-                color: "rgb(66, 188, 98)",
-              });
+            for (let s = 1; s <= 3; s++) {
+              const st = s / 3;
+              twigs.push({ x: lerp(q.x, tx, st), y: lerp(q.y, ty, st), ch: charForAngle(Math.cos(branchAngle), Math.sin(branchAngle)), t, size: 7.4, color: "rgb(66, 188, 98)" });
             }
           }
 
           if (!hasBuds || side !== 0) {
-            const ldx = Math.cos(branchAngle);
-            const ldy = Math.sin(branchAngle);
-            const nx = -ldy;
-            const ny = ldx;
+            const ldx = Math.cos(branchAngle), ldy = Math.sin(branchAngle);
+            const nx = -ldy, ny = ldx;
             const leafPattern = [
               { f: 0.9, s: 0, ch: "v", col: "rgb(112, 232, 138)" },
               { f: 1.25, s: -0.45, ch: "#", col: "rgb(65, 200, 102)" },
@@ -840,49 +1157,34 @@
               { f: 1.6, s: 0, ch: LEAF_CHARS[Math.floor(rand() * LEAF_CHARS.length)], col: "rgb(142, 245, 165)" },
             ];
             for (const lp of leafPattern) {
-              const scale = (config.leafScale || 1) * (t > 0.8 ? 0.88 : 1.0);
-              leaves.push({
-                x: tx + (ldx * lp.f * 5.2 + nx * lp.s * 6.5) * scale,
-                y: ty + (ldy * lp.f * 5.2 + ny * lp.s * 6.5) * scale,
-                ch: lp.ch,
-                t,
-                color: lp.col,
-                size: (7.5 + (lp.f > 1.4 ? 0.8 : 0)) * scale,
-              });
+              const sc = (config.leafScale || 1) * (t > 0.8 ? 0.88 : 1.0);
+              leaves.push({ x: tx + (ldx * lp.f * 5.2 + nx * lp.s * 6.5) * sc, y: ty + (ldy * lp.f * 5.2 + ny * lp.s * 6.5) * sc, ch: lp.ch, t, color: lp.col, size: (7.5 + (lp.f > 1.4 ? 0.8 : 0)) * sc });
             }
           }
 
           if (hasBuds && (k === leafPairs || k === leafPairs - 1)) {
             for (let b = 0; b < 3; b++) {
               const ba = branchAngle + (b - 1) * 0.55;
-              buds.push({
-                x: tx + Math.cos(ba) * (7 + rand() * 5),
-                y: ty + Math.sin(ba) * (7 + rand() * 5),
-                ch: b === 1 ? "*" : "+",
-                t,
-                color: b === 1 ? "#fff4fa" : "#ffd0e6",
-                size: b === 1 ? 9.2 : 7.5,
-              });
+              buds.push({ x: tx + Math.cos(ba) * (7 + rand() * 5), y: ty + Math.sin(ba) * (7 + rand() * 5), ch: b === 1 ? "*" : "+", t, color: b === 1 ? "#fff4fa" : "#ffd0e6", size: b === 1 ? 9.2 : 7.5 });
             }
           }
         }
       }
-
       return { stemPts, twigs, leaves, buds, swayPhase, delay };
     }
 
     branches.push(
-      createBranch({ x: -72, y: -126 }, { x: -86, y: -188 }, { x: -110, y: -216 }, { leafPairs: 4, delay: 0.58, hasBuds: true, leafScale: 0.95 }),
-      createBranch({ x: -12, y: -158 }, { x: -30, y: -194 }, { x: -50, y: -224 }, { leafPairs: 4, delay: 0.62, leafScale: 0.92 }),
-      createBranch({ x: 72, y: -126 }, { x: 86, y: -188 }, { x: 110, y: -216 }, { leafPairs: 4, delay: 0.60, hasBuds: true, leafScale: 0.95 }),
-      createBranch({ x: 12, y: -158 }, { x: 30, y: -194 }, { x: 50, y: -224 }, { leafPairs: 4, delay: 0.64, leafScale: 0.92 }),
-      createBranch({ x: -92, y: -112 }, { x: -138, y: -152 }, { x: -176, y: -166 }, { leafPairs: 5, delay: 0.54, leafScale: 0.98 }),
-      createBranch({ x: -110, y: -56 }, { x: -158, y: -96 }, { x: -198, y: -102 }, { leafPairs: 4, delay: 0.52, hasBuds: true, leafScale: 0.92 }),
-      createBranch({ x: 92, y: -112 }, { x: 138, y: -152 }, { x: 176, y: -166 }, { leafPairs: 5, delay: 0.56, leafScale: 0.98 }),
-      createBranch({ x: 110, y: -56 }, { x: 158, y: -96 }, { x: 198, y: -102 }, { leafPairs: 4, delay: 0.53, hasBuds: true, leafScale: 0.92 }),
-      createBranch({ x: -104, y: -40 }, { x: -146, y: -52 }, { x: -184, y: -36 }, { leafPairs: 4, delay: 0.50, leafScale: 0.92 }),
-      createBranch({ x: 104, y: -40 }, { x: 146, y: -52 }, { x: 184, y: -36 }, { leafPairs: 4, delay: 0.51, leafScale: 0.92 }),
-      createBranch({ x: 0, y: -162 }, { x: 6, y: -198 }, { x: -4, y: -230 }, { leafPairs: 3, delay: 0.66, hasBuds: true, leafScale: 0.85 })
+      createBranch({ x: -84, y: -146 }, { x: -102, y: -214 }, { x: -130, y: -244 }, { leafPairs: 4, delay: 0.58, hasBuds: true, leafScale: 0.96 }),
+      createBranch({ x: -14, y: -176 }, { x: -34, y: -218 }, { x: -56, y: -250 }, { leafPairs: 4, delay: 0.62, leafScale: 0.94 }),
+      createBranch({ x: 84, y: -146 }, { x: 102, y: -214 }, { x: 130, y: -244 }, { leafPairs: 4, delay: 0.60, hasBuds: true, leafScale: 0.96 }),
+      createBranch({ x: 14, y: -176 }, { x: 34, y: -218 }, { x: 56, y: -250 }, { leafPairs: 4, delay: 0.64, leafScale: 0.94 }),
+      createBranch({ x: -112, y: -128 }, { x: -162, y: -174 }, { x: -202, y: -188 }, { leafPairs: 5, delay: 0.54, leafScale: 1.0 }),
+      createBranch({ x: -132, y: -62 }, { x: -184, y: -108 }, { x: -224, y: -114 }, { leafPairs: 4, delay: 0.52, hasBuds: true, leafScale: 0.94 }),
+      createBranch({ x: 112, y: -128 }, { x: 162, y: -174 }, { x: 202, y: -188 }, { leafPairs: 5, delay: 0.56, leafScale: 1.0 }),
+      createBranch({ x: 132, y: -62 }, { x: 184, y: -108 }, { x: 224, y: -114 }, { leafPairs: 4, delay: 0.53, hasBuds: true, leafScale: 0.94 }),
+      createBranch({ x: -126, y: -44 }, { x: -172, y: -56 }, { x: -210, y: -38 }, { leafPairs: 4, delay: 0.50, leafScale: 0.94 }),
+      createBranch({ x: 126, y: -44 }, { x: 172, y: -56 }, { x: 210, y: -38 }, { leafPairs: 4, delay: 0.51, leafScale: 0.94 }),
+      createBranch({ x: 0, y: -178 }, { x: 7, y: -220 }, { x: -5, y: -254 }, { leafPairs: 3, delay: 0.66, hasBuds: true, leafScale: 0.88 })
     );
 
     // 5) KURDELE FİYONK
@@ -890,11 +1192,9 @@
     for (const side of [-1, 1]) {
       for (let a = 0; a < Math.PI * 2; a += 0.21) {
         for (const fill of [0.68, 1.0]) {
-          const x = side * (36 + Math.cos(a) * 32 * fill);
-          const y = 92 + Math.sin(a) * 18 * fill + Math.cos(a) * side * 3;
           bowChars.push({
-            x,
-            y,
+            x: side * (36 + Math.cos(a) * 32 * fill),
+            y: 92 + Math.sin(a) * 18 * fill + Math.cos(a) * side * 3,
             ch: BOW_CHARS[Math.floor(rand() * BOW_CHARS.length)],
             alpha: fill === 1.0 ? 0.98 : 0.65,
             size: 8.8,
@@ -902,11 +1202,9 @@
         }
       }
       for (let k = 0; k <= 1; k += 0.055) {
-        const x = side * (10 + k * 48) + Math.sin(k * 5) * 4 * side;
-        const y = 104 + k * 78;
         bowChars.push({
-          x,
-          y,
+          x: side * (10 + k * 48) + Math.sin(k * 5) * 4 * side,
+          y: 104 + k * 78,
           ch: BOW_CHARS[Math.floor(rand() * BOW_CHARS.length)],
           alpha: 0.86,
           size: 8.5,
@@ -919,22 +1217,21 @@
       }
     }
 
-    // 6) ARKA PLANDA SÜZÜLEN HARFLER / KALPLER
+    // 6) ARKA PLANDA SÜZÜLEN KALP / HARFLER
     const floaters = [];
     const FLOAT_CHARS = "♥*+.SELENAY";
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < 36; i++) {
       floaters.push({
         x: rand(),
         y: rand(),
-        vy: 0.014 + rand() * 0.022,
-        vx: (rand() - 0.5) * 0.01,
+        vy: 0.013 + rand() * 0.022,
+        vx: (rand() - 0.5) * 0.009,
         ch: FLOAT_CHARS[Math.floor(rand() * FLOAT_CHARS.length)],
         size: 10 + rand() * 7,
-        alpha: 0.22 + rand() * 0.45,
+        alpha: 0.22 + rand() * 0.42,
       });
     }
 
-    // Daktilo yazıları
     const TOP_MSG = "İyi ki varsın,";
     const BOTTOM_MSG = "Her Şeyim, Selenayım";
 
@@ -951,6 +1248,10 @@
         botStr +
         (showHeart ? ' <span class="heart">♥</span>' : "") +
         (botProgress > 0 && botProgress < 1 ? '<span class="cursor"></span>' : "");
+
+      // Buket açılıp uzaklaştığında aşağı kaydırma ipucunu yumuşakça göster
+      const shouldShowHint = started && elapsed > 4.2 && window.scrollY < 90;
+      scrollHint.classList.toggle("show", shouldShowHint);
     }
 
     function drawPaperLayer(layer, cx, cy, scale, alphaFactor, elapsed) {
@@ -983,42 +1284,35 @@
         for (let j = 0; j < br.stemPts.length; j++) {
           const sp = br.stemPts[j];
           if (sp.t > grow) break;
-          const off = sp.t * sp.t * sway;
           ctx.globalAlpha = 0.94;
           ctx.fillStyle = sp.color;
           ctx.font = `700 ${Math.max(6, sp.size * scale)}px "Courier New", monospace`;
-          ctx.fillText(sp.ch, cx + (sp.x + off) * scale, cy + sp.y * scale);
+          ctx.fillText(sp.ch, cx + (sp.x + sp.t * sp.t * sway) * scale, cy + sp.y * scale);
         }
-
         for (let j = 0; j < br.twigs.length; j++) {
           const tw = br.twigs[j];
           if (tw.t > grow) break;
-          const off = tw.t * tw.t * sway;
           ctx.globalAlpha = 0.88;
           ctx.fillStyle = tw.color;
           ctx.font = `700 ${Math.max(5.5, tw.size * scale)}px "Courier New", monospace`;
-          ctx.fillText(tw.ch, cx + (tw.x + off) * scale, cy + tw.y * scale);
+          ctx.fillText(tw.ch, cx + (tw.x + tw.t * tw.t * sway) * scale, cy + tw.y * scale);
         }
-
         for (let j = 0; j < br.leaves.length; j++) {
           const lf = br.leaves[j];
           if (lf.t > grow) break;
           const leafPop = easeOutCubic(clamp((grow - lf.t) * 4.5, 0.25, 1));
-          const off = lf.t * lf.t * sway;
           ctx.globalAlpha = 0.94 * leafPop;
           ctx.fillStyle = lf.color;
           ctx.font = `700 ${Math.max(6, lf.size * scale * leafPop)}px "Courier New", monospace`;
-          ctx.fillText(lf.ch, cx + (lf.x + off) * scale, cy + lf.y * scale);
+          ctx.fillText(lf.ch, cx + (lf.x + lf.t * lf.t * sway) * scale, cy + lf.y * scale);
         }
-
         for (let j = 0; j < br.buds.length; j++) {
           const bd = br.buds[j];
           if (bd.t > grow) break;
-          const off = bd.t * bd.t * sway;
           ctx.globalAlpha = 0.95;
           ctx.fillStyle = bd.color;
           ctx.font = `700 ${Math.max(6, bd.size * scale)}px "Courier New", monospace`;
-          ctx.fillText(bd.ch, cx + (bd.x + off) * scale, cy + bd.y * scale);
+          ctx.fillText(bd.ch, cx + (bd.x + bd.t * bd.t * sway) * scale, cy + bd.y * scale);
         }
       }
     }
@@ -1030,8 +1324,8 @@
       const ax = cx + 16 * scale;
       const ay = cy + 96 * scale;
       const sway = Math.sin(elapsed * 1.6) * 0.05;
-      const tx = ax + 92 * scale;
-      const ty = ay + 46 * scale;
+      const tx = ax + 96 * scale;
+      const ty = ay + 48 * scale;
 
       ctx.save();
       ctx.globalAlpha = appear;
@@ -1039,13 +1333,13 @@
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(ax, ay);
-      ctx.quadraticCurveTo(ax + 44 * scale, ay + 4 * scale, tx - 36 * scale, ty - 14 * scale);
+      ctx.quadraticCurveTo(ax + 46 * scale, ay + 4 * scale, tx - 38 * scale, ty - 14 * scale);
       ctx.stroke();
 
       ctx.translate(tx, ty);
       ctx.rotate(0.36 + sway);
-      const w = 104 * scale;
-      const h = 32 * scale;
+      const w = 108 * scale;
+      const h = 34 * scale;
       ctx.fillStyle = "#000000";
       ctx.strokeStyle = "rgba(255, 215, 235, 0.92)";
       ctx.lineWidth = 1.25;
@@ -1053,7 +1347,7 @@
       ctx.strokeRect(-w / 2, -h / 2, w, h);
 
       ctx.fillStyle = "#fff0f6";
-      ctx.font = `700 ${Math.max(9.5, 12 * scale)}px "Courier New", monospace`;
+      ctx.font = `700 ${Math.max(9.5, 12.5 * scale)}px "Courier New", monospace`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("Selenayıma", 0, 1);
@@ -1066,13 +1360,12 @@
       const dt = clamp((now - lastFrame) / 1000, 0, 0.05);
       lastFrame = now;
 
-      ctx.fillStyle = "#000000";
-      ctx.fillRect(0, 0, W, H);
+      // Arka plan: sabit süzülen kalpler/harfler
+      bgCtx.fillStyle = "#000000";
+      bgCtx.fillRect(0, 0, bgW, bgH);
+      bgCtx.textAlign = "center";
+      bgCtx.textBaseline = "middle";
 
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-
-      // Arka planda süzülen kalp ve harfler (giriş ekranında da canlı görünür)
       for (let i = 0; i < floaters.length; i++) {
         const f = floaters[i];
         f.y += f.vy * dt;
@@ -1081,12 +1374,12 @@
           f.y = -0.05;
           f.x = rand();
         }
-        ctx.globalAlpha = f.alpha;
-        ctx.fillStyle = "#ff4f93";
-        ctx.font = `${f.size}px "Courier New", monospace`;
-        ctx.fillText(f.ch, f.x * W, f.y * H);
+        bgCtx.globalAlpha = f.alpha;
+        bgCtx.fillStyle = "#ff4f93";
+        bgCtx.font = `${f.size}px "Courier New", monospace`;
+        bgCtx.fillText(f.ch, f.x * bgW, f.y * bgH);
       }
-      ctx.globalAlpha = 1;
+      bgCtx.globalAlpha = 1;
 
       if (!started) {
         requestAnimationFrame(render);
@@ -1094,23 +1387,31 @@
       }
 
       const elapsed = (now - startTime) / 1000;
+      updateTypewriter(elapsed);
 
-      // Mobil ekranlarda üst/alt yazı ve butonlarla çakışmayan ölçek ve merkezleme
-      const baseScale = Math.min(W / 450, Math.max(120, H - 190) / 480);
+      // Kullanıcı aşağı kaydırıp buketten çıktıysa mobil performans için buket çizimini beklet
+      if (window.scrollY > heroH * 1.25) {
+        requestAnimationFrame(render);
+        return;
+      }
+
+      ctx.clearRect(0, 0, heroW, heroH);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      const baseScale = Math.min(heroW / 500, Math.max(140, heroH - 225) / 480);
       const zoomOutT = easeInOutCubic(clamp((elapsed - 2.2) / 1.7, 0, 1));
-      const scale = baseScale * lerp(1.6, 1.0, zoomOutT);
-      const cx = W * 0.5;
-      const cyStart = H * 0.5 - 15 + 121.6 * baseScale;
-      const cyEnd = H * 0.5 - 25 + 23 * baseScale;
+      const scale = baseScale * lerp(1.55, 1.0, zoomOutT);
+      const cx = heroW * 0.5;
+      const cyStart = heroH * 0.5 - 24 + 127.1 * baseScale;
+      const cyEnd = heroH * 0.5 - 32 + 29 * baseScale;
       const cy = lerp(cyStart, cyEnd, zoomOutT);
 
       const wrapAlpha = easeOutCubic(clamp((elapsed - 2.1) / 1.5, 0, 1));
       const stemGrow = easeOutCubic(clamp((elapsed - 2.0) / 1.6, 0, 1));
 
-      // 1) Buket kâğıdının arka kenarları
       drawPaperLayer("back", cx, cy, scale, wrapAlpha, elapsed);
 
-      // 2) Her gülün kendi yeşil sapı
       if (stemGrow > 0) {
         for (let i = 0; i < stems.length; i++) {
           const st = stems[i];
@@ -1136,10 +1437,8 @@
         }
       }
 
-      // 3) Bitki dalları
       drawBranches(cx, cy, scale, elapsed);
 
-      // 4) Sırayla ve içten dışa kıvrılarak açılan 8 gül
       for (let r = 0; r < roses.length; r++) {
         const rose = roses[r];
         const rx = cx + rose.x * scale;
@@ -1152,14 +1451,14 @@
             if (budAlpha > 0) {
               ctx.globalAlpha = budAlpha * 0.9;
               ctx.fillStyle = "rgb(205, 58, 120)";
-              ctx.font = `700 ${Math.max(6, 8.2 * scale)}px "Courier New", monospace`;
+              ctx.font = `700 ${Math.max(6.5, 8.8 * scale)}px "Courier New", monospace`;
               ctx.fillText("*", rx, ry - 2 * scale);
 
               ctx.fillStyle = "rgb(82, 208, 118)";
-              ctx.font = `700 ${Math.max(5.5, 6.8 * scale)}px "Courier New", monospace`;
-              ctx.fillText("\\", rx - 4 * scale, ry + 3 * scale);
-              ctx.fillText("v", rx, ry + 5 * scale);
-              ctx.fillText("/", rx + 4 * scale, ry + 3 * scale);
+              ctx.font = `700 ${Math.max(5.5, 7.2 * scale)}px "Courier New", monospace`;
+              ctx.fillText("\\", rx - 4.4 * scale, ry + 3.2 * scale);
+              ctx.fillText("v", rx, ry + 5.2 * scale);
+              ctx.fillText("/", rx + 4.4 * scale, ry + 3.2 * scale);
             }
           }
           continue;
@@ -1167,7 +1466,7 @@
 
         const bloomOverall = easeOutCubic(bloomP);
 
-        const maskR = rose.radius * bloomOverall * scale * 1.06;
+        const maskR = rose.radius * bloomOverall * scale * 0.98;
         const grad = ctx.createRadialGradient(rx, ry, maskR * 0.35, rx, ry, maskR);
         grad.addColorStop(0, "rgba(0, 0, 0, 0.96)");
         grad.addColorStop(0.76, "rgba(0, 0, 0, 0.78)");
@@ -1179,10 +1478,10 @@
         ctx.fill();
 
         const calyxY = ry + rose.radius * lerp(0.18, 0.87, bloomOverall) * scale;
-        const calyxSpread = lerp(4.2, 8.0, bloomOverall) * scale;
+        const calyxSpread = lerp(4.6, 8.8, bloomOverall) * scale;
         ctx.globalAlpha = clamp(bloomOverall * 1.3, 0, 0.95);
         ctx.fillStyle = "rgb(82, 208, 118)";
-        ctx.font = `700 ${Math.max(5.5, lerp(6.6, 8.4, bloomOverall) * scale)}px "Courier New", monospace`;
+        ctx.font = `700 ${Math.max(5.8, lerp(6.8, 8.8, bloomOverall) * scale)}px "Courier New", monospace`;
         ctx.fillText("\\", rx - calyxSpread, calyxY - 1.5 * scale);
         ctx.fillText("v", rx, calyxY + 1.5 * scale);
         ctx.fillText("/", rx + calyxSpread, calyxY - 1.5 * scale);
@@ -1202,15 +1501,13 @@
 
           ctx.globalAlpha = clamp(layerT * 1.35, 0, 1) * (p.isEdge ? 1.0 : 0.94) * pulse;
           ctx.fillStyle = p.color;
-          ctx.font = `700 ${Math.max(5.2, p.size * scale)}px "Courier New", monospace`;
+          ctx.font = `700 ${Math.max(5.5, p.size * scale)}px "Courier New", monospace`;
           ctx.fillText(p.ch, px, py);
         }
       }
 
-      // 5) Buket kâğıdının ön kenarları
       drawPaperLayer("front", cx, cy, scale, wrapAlpha, elapsed);
 
-      // 6) Kurdele fiyonk
       if (wrapAlpha > 0) {
         ctx.fillStyle = "#ffc4de";
         for (let i = 0; i < bowChars.length; i++) {
@@ -1222,16 +1519,14 @@
       }
 
       ctx.globalAlpha = 1;
-
-      // 7) Sallanan etiket ("Selenayıma")
       drawTag(cx, cy, scale, elapsed);
 
-      updateTypewriter(elapsed);
       requestAnimationFrame(render);
     }
 
     replayBtn.addEventListener("click", (e) => {
       e.stopPropagation();
+      window.scrollTo({ top: 0, behavior: "smooth" });
       startTime = performance.now();
       topTextEl.innerHTML = "";
       bottomTextEl.innerHTML = "";
@@ -1240,6 +1535,223 @@
         bgMusic.play().catch(() => {});
       }
     });
+
+    // --- GALERİ (img1 .. img20) VE OTOMATİK UZANTI BULUCU ---
+    const resolvedSrc = {};
+    const failedSet = new Set();
+
+    function loadWithFallback(num, imgEl, wrapEl) {
+      if (resolvedSrc[num]) {
+        imgEl.src = resolvedSrc[num];
+        wrapEl.classList.add("loaded");
+        return;
+      }
+      if (imgEl.dataset.loading === "1" || failedSet.has(num)) return;
+      imgEl.dataset.loading = "1";
+
+      let extIdx = 0;
+      function tryNext() {
+        if (extIdx >= IMAGE_EXTENSIONS.length) {
+          failedSet.add(num);
+          wrapEl.classList.add("failed");
+          imgEl.style.display = "none";
+          const msg = document.createElement("div");
+          msg.className = "memory-missing";
+          msg.textContent = `${IMAGE_FOLDER}/img${num} bulunamadı`;
+          wrapEl.appendChild(msg);
+          return;
+        }
+        const candidate = `${IMAGE_FOLDER}/img${num}.${IMAGE_EXTENSIONS[extIdx++]}`;
+        imgEl.src = candidate;
+      }
+
+      imgEl.addEventListener("load", () => {
+        resolvedSrc[num] = imgEl.currentSrc || imgEl.src;
+        wrapEl.classList.add("loaded");
+      });
+      imgEl.addEventListener("error", tryNext);
+      tryNext();
+    }
+
+    const cards = [];
+    for (let i = 1; i <= TOTAL_IMAGES; i++) {
+      if (i > 1) {
+        const conn = document.createElement("div");
+        conn.className = "memory-connector";
+        conn.innerHTML = `<span>|</span><span class="conn-heart">♥</span><span>|</span>`;
+        galleryList.appendChild(conn);
+      }
+
+      const card = document.createElement("article");
+      card.className = "memory-card";
+      card.dataset.num = String(i);
+      const tilt = ((i % 2 === 0 ? 1 : -1) * (0.7 + (i % 3) * 0.45)).toFixed(2);
+      card.style.setProperty("--tilt", `${tilt}deg`);
+
+      const wrap = document.createElement("div");
+      wrap.className = "memory-img-wrap";
+
+      const img = document.createElement("img");
+      img.className = "memory-img";
+      img.alt = `Anımız ${i}`;
+      img.decoding = "async";
+      wrap.appendChild(img);
+
+      const footer = document.createElement("div");
+      footer.className = "memory-footer";
+      footer.innerHTML = `<span>${String(i).padStart(2, "0")} / ${String(TOTAL_IMAGES).padStart(2, "0")}</span><span class="meta-heart">♥</span>`;
+
+      card.appendChild(wrap);
+      card.appendChild(footer);
+
+      if (CAPTIONS[i]) {
+        const cap = document.createElement("p");
+        cap.className = "memory-caption";
+        cap.textContent = CAPTIONS[i];
+        card.appendChild(cap);
+      }
+
+      card.addEventListener("click", () => {
+        if (!failedSet.has(i)) openLightbox(i);
+      });
+
+      galleryList.appendChild(card);
+      cards.push({ num: i, card, img, wrap });
+    }
+
+    // Görünmeden biraz önce resmi yükler
+    const loadObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const num = Number(entry.target.dataset.num);
+          const item = cards[num - 1];
+          if (item) loadWithFallback(num, item.img, item.wrap);
+          loadObserver.unobserve(entry.target);
+        });
+      },
+      { rootMargin: "650px 0px" }
+    );
+
+    // Aşağı kaydırdıkça tek tek belirir
+    const revealTargets = Array.from(document.querySelectorAll(".reveal, .memory-card, .memory-connector"));
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-visible");
+          revealObserver.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.14, rootMargin: "0px 0px -6% 0px" }
+    );
+
+    cards.forEach((c) => loadObserver.observe(c.card));
+    revealTargets.forEach((el) => revealObserver.observe(el));
+
+    // Çok hızlı kaydırmalarda hiçbir kart görünmez kalmasın
+    let scrollTicking = false;
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (scrollTicking) return;
+        scrollTicking = true;
+        requestAnimationFrame(() => {
+          const vh = window.innerHeight;
+          for (let i = 0; i < revealTargets.length; i++) {
+            const el = revealTargets[i];
+            if (el.classList.contains("is-visible")) continue;
+            const rect = el.getBoundingClientRect();
+            if (rect.top < vh * 0.92) {
+              el.classList.add("is-visible");
+              revealObserver.unobserve(el);
+            }
+          }
+          scrollTicking = false;
+        });
+      },
+      { passive: true }
+    );
+
+    // --- LIGHTBOX (Tam Ekran Gezinti) ---
+    const lightbox = document.getElementById("lightbox");
+    const lbImg = document.getElementById("lbImg");
+    const lbCounter = document.getElementById("lbCounter");
+    const lbCaption = document.getElementById("lbCaption");
+    const lbClose = document.getElementById("lbClose");
+    const lbPrev = document.getElementById("lbPrev");
+    const lbNext = document.getElementById("lbNext");
+    let currentLb = 1;
+
+    function updateLightboxContent(num) {
+      currentLb = num;
+      lbCounter.textContent = `${String(num).padStart(2, "0")} / ${String(TOTAL_IMAGES).padStart(2, "0")}`;
+      lbCaption.textContent = CAPTIONS[num] || "";
+      const item = cards[num - 1];
+      if (resolvedSrc[num]) {
+        lbImg.src = resolvedSrc[num];
+      } else if (item) {
+        loadWithFallback(num, item.img, item.wrap);
+        let idx = 0;
+        const nextLb = () => {
+          if (idx >= IMAGE_EXTENSIONS.length) return;
+          lbImg.src = `${IMAGE_FOLDER}/img${num}.${IMAGE_EXTENSIONS[idx++]}`;
+        };
+        lbImg.onerror = nextLb;
+        lbImg.onload = () => {
+          resolvedSrc[num] = lbImg.currentSrc || lbImg.src;
+          lbImg.onerror = null;
+        };
+        nextLb();
+      }
+    }
+
+    function openLightbox(num) {
+      updateLightboxContent(num);
+      lightbox.classList.add("open");
+      lightbox.setAttribute("aria-hidden", "false");
+      document.body.classList.add("lightbox-open");
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove("open");
+      lightbox.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("lightbox-open");
+    }
+
+    lbClose.addEventListener("click", closeLightbox);
+    lbPrev.addEventListener("click", (e) => {
+      e.stopPropagation();
+      updateLightboxContent(currentLb > 1 ? currentLb - 1 : TOTAL_IMAGES);
+    });
+    lbNext.addEventListener("click", (e) => {
+      e.stopPropagation();
+      updateLightboxContent(currentLb < TOTAL_IMAGES ? currentLb + 1 : 1);
+    });
+    lightbox.addEventListener("click", (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+
+    // Mobilde parmakla sağa/sola kaydırarak fotoğraf değiştirme
+    let touchStartX = 0;
+    lightbox.addEventListener(
+      "touchstart",
+      (e) => {
+        touchStartX = e.changedTouches[0].clientX;
+      },
+      { passive: true }
+    );
+    lightbox.addEventListener(
+      "touchend",
+      (e) => {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 50) {
+          if (dx < 0) updateLightboxContent(currentLb < TOTAL_IMAGES ? currentLb + 1 : 1);
+          else updateLightboxContent(currentLb > 1 ? currentLb - 1 : TOTAL_IMAGES);
+        }
+      },
+      { passive: true }
+    );
 
     requestAnimationFrame(render);
     tryAutoStart();
