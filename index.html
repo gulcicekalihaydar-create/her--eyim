@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>İyi ki varsın, Her Şeyim, Selenayım</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      background: #000000;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      font-family: "Courier New", Courier, monospace;
+      color: #ffe3ee;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Mobil güvenli giriş ekranı */
+    .start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 24px;
+      text-align: center;
+      cursor: pointer;
+      opacity: 1;
+      transition: opacity 0.6s ease;
+    }
+
+    .start-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .start-overlay.pending {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .start-heart {
+      font-size: clamp(3rem, 12vw, 4.2rem);
+      color: #ff3b8d;
+      text-shadow:
+        0 0 18px rgba(255, 59, 141, 0.9),
+        0 0 42px rgba(255, 59, 141, 0.5);
+      animation: heartBeat 1.5s ease-in-out infinite;
+    }
+
+    .start-title {
+      font-size: clamp(1.3rem, 5.5vw, 1.85rem);
+      letter-spacing: 0.14em;
+      color: #fff0f6;
+      font-weight: 700;
+      text-shadow:
+        0 0 12px rgba(255, 65, 140, 0.8),
+        0 0 28px rgba(255, 65, 140, 0.4);
+    }
+
+    .start-pill {
+      margin-top: 6px;
+      border: 1px solid rgba(255, 120, 178, 0.75);
+      background: rgba(255, 65, 140, 0.16);
+      color: #ffe3ee;
+      padding: 12px 24px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      letter-spacing: 0.08em;
+      box-shadow: 0 0 18px rgba(255, 65, 140, 0.3);
+      animation: pulseGlow 1.8s ease-in-out infinite;
+    }
+
+    @keyframes heartBeat {
+      0%, 100% { transform: scale(1); }
+      20% { transform: scale(1.13); }
+      35% { transform: scale(1.0); }
+      50% { transform: scale(1.08); }
+      70% { transform: scale(1.0); }
+    }
+
+    .text-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding:
+        calc(24px + env(safe-area-inset-top))
+        16px
+        calc(72px + env(safe-area-inset-bottom));
+      text-align: center;
+      z-index: 10;
+    }
+
+    .message-top,
+    .message-bottom {
+      font-size: clamp(1.05rem, 4.4vw, 1.75rem);
+      letter-spacing: 0.1em;
+      text-shadow:
+        0 0 10px rgba(255, 65, 140, 0.85),
+        0 0 24px rgba(255, 65, 140, 0.45);
+      min-height: 1.8rem;
+    }
+
+    .message-bottom {
+      font-size: clamp(1.1rem, 4.7vw, 2rem);
+      color: #fff2f7;
+      font-weight: 700;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 0.55em;
+      height: 1em;
+      background: #ff5ca0;
+      margin-left: 4px;
+      vertical-align: -0.15em;
+      animation: blink 0.85s steps(1) infinite;
+      box-shadow: 0 0 10px #ff5ca0;
+    }
+
+    .heart {
+      color: #ff2e82;
+      text-shadow: 0 0 14px rgba(255, 46, 130, 0.95);
+    }
+
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+
+    .music-btn,
+    .replay-btn {
+      position: fixed;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      z-index: 20;
+      background: rgba(255, 79, 147, 0.14);
+      color: #ffd6e7;
+      border: 1px solid rgba(255, 105, 166, 0.5);
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s ease;
+    }
+
+    body.started .music-btn,
+    body.started .replay-btn {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .music-btn {
+      left: calc(14px + env(safe-area-inset-left));
+    }
+
+    .replay-btn {
+      right: calc(14px + env(safe-area-inset-right));
+    }
+
+    .music-btn:active,
+    .replay-btn:active,
+    .music-btn:hover,
+    .replay-btn:hover {
+      background: rgba(255, 79, 147, 0.32);
+      border-color: rgba(255, 155, 195, 0.95);
+      box-shadow: 0 0 16px rgba(255, 79, 147, 0.5);
+    }
+
+    .music-btn.attention {
+      animation: pulseGlow 1.6s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% {
+        box-shadow: 0 0 6px rgba(255, 79, 147, 0.3);
+        border-color: rgba(255, 105, 166, 0.5);
+      }
+      50% {
+        box-shadow: 0 0 18px rgba(255, 79, 147, 0.85);
+        border-color: rgba(255, 175, 210, 1);
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div class="start-overlay pending" id="startOverlay" role="button" tabindex="0" aria-label="Sürprizi aç">
+    <div class="start-heart">♥</div>
+    <div class="start-title">Selenayıma</div>
+    <div class="start-pill">Dokun ve aç ♪</div>
+  </div>
+
+  <div class="text-layer">
+    <div class="message-top" id="topText"></div>
+    <div class="message-bottom" id="bottomText"></div>
+  </div>
+
+  <!-- Aynı klasördeki s.mp3 dosyasını çalar -->
+  <audio id="bgMusic" src="s.mp3" autoplay loop preload="auto" playsinline webkit-playsinline></audio>
+
+  <button class="music-btn" id="musicBtn" type="button">♪ Müziği Aç</button>
+  <button class="replay-btn" id="replayBtn" type="button">↻ Tekrar Oynat</button>
+
+  <script>
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d");
+    const topTextEl = document.getElementById("topText");
+    const bottomTextEl = document.getElementById("bottomText");
+    const replayBtn = document.getElementById("replayBtn");
+    const bgMusic = document.getElementById("bgMusic");
+    const musicBtn = document.getElementById("musicBtn");
+    const startOverlay = document.getElementById("startOverlay");
+
+    // --- MÜZİK VE ARKA PLAN OYNATMA (s.mp3) ---
+    let started = false;
+    let userPaused = false;
+    let mediaSessionReady = false;
+    let startTime = performance.now();
+    bgMusic.volume = 0.85;
+
+    function setupMediaSession() {
+      if (mediaSessionReady || !("mediaSession" in navigator)) return;
+      mediaSessionReady = true;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: "Her Şeyim, Selenayım ♥",
+          artist: "İyi ki varsın",
+        });
+        navigator.mediaSession.setActionHandler("play", () => {
+          userPaused = false;
+          bgMusic.play().catch(() => {});
+        });
+        navigator.mediaSession.setActionHandler("pause", () => {
+          userPaused = true;
+          bgMusic.pause();
+        });
+      } catch (e) {
+        // Desteklemeyen tarayıcılarda sessizce geç
+      }
+    }
+
+    function updateMusicUI() {
+      if (!bgMusic.paused) {
+        musicBtn.textContent = "♫ Müziği Kapat";
+        musicBtn.classList.remove("attention");
+        if ("mediaSession" in navigator) {
+          navigator.mediaSession.playbackState = "playing";
+        }
+      } else {
+        musicBtn.textContent = "♪ Müziği Aç";
+        musicBtn.classList.toggle("attention", started && !userPaused);
+        if ("mediaSession" in navigator) {
+          navigator.mediaSession.playbackState = "paused";
+        }
+      }
+    }
+
+    function showOverlay() {
+      if (started) return;
+      startOverlay.classList.remove("pending");
+      startOverlay.classList.remove("hidden");
+    }
+
+    function startExperience() {
+      if (started) return;
+      started = true;
+      startTime = performance.now();
+      startOverlay.classList.add("hidden");
+      startOverlay.classList.remove("pending");
+      document.body.classList.add("started");
+      setupMediaSession();
+      updateMusicUI();
+    }
+
+    function tryAutoStart() {
+      // Tarayıcı izin veriyorsa otomatik oynat; engellerse dokun-aç ekranını göster
+      const fallbackTimer = setTimeout(() => {
+        if (!started) showOverlay();
+      }, 450);
+
+      const p = bgMusic.play();
+      if (p !== undefined) {
+        p.then(() => {
+          clearTimeout(fallbackTimer);
+          startExperience();
+          updateMusicUI();
+        }).catch(() => {
+          clearTimeout(fallbackTimer);
+          showOverlay();
+          updateMusicUI();
+        });
+      } else {
+        clearTimeout(fallbackTimer);
+        showOverlay();
+      }
+    }
+
+    // iOS Safari'de ses kilidini açmak için play() doğrudan click içinde senkron çağrılır
+    function handleStartTap() {
+      userPaused = false;
+      const p = bgMusic.play();
+      if (p !== undefined) {
+        p.then(() => {
+          setupMediaSession();
+          updateMusicUI();
+        }).catch(() => {
+          updateMusicUI();
+        });
+      }
+      startExperience();
+    }
+
+    startOverlay.addEventListener("click", handleStartTap);
+    startOverlay.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        handleStartTap();
+      }
+    });
+
+    bgMusic.addEventListener("play", updateMusicUI);
+    bgMusic.addEventListener("pause", updateMusicUI);
+
+    // Arka plana geçince ASLA durdurma; geri dönünce OS kestiyse devam ettir
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && started && !userPaused && bgMusic.paused) {
+        bgMusic.play().catch(() => {});
+      }
+    });
+
+    musicBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (bgMusic.paused) {
+        userPaused = false;
+        bgMusic.play().then(() => {
+          setupMediaSession();
+          updateMusicUI();
+        }).catch(() => updateMusicUI());
+      } else {
+        userPaused = true;
+        bgMusic.pause();
+      }
+    });
+
+    // --- SAHNE AYARLARI ---
+    let W = 0;
+    let H = 0;
+    let DPR = 1;
+
+    function resize() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.floor(W * DPR);
+      canvas.height = Math.floor(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+    const easeInOutCubic = (t) =>
+      t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    function seededRandom(seed) {
+      let s = seed % 2147483647;
+      if (s <= 0) s += 2147483646;
+      return () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+    }
+
+    const rand = seededRandom(26122026);
+
+    const ROSE_CHARS = "SELENAYIM";
+    const DARK_CHARS = "selenay";
+    const BOW_CHARS = "SELENAY";
+
+    function charForAngle(dx, dy) {
+      const deg = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 180;
+      if (deg < 22 || deg > 158) return "-";
+      if (deg >= 22 && deg < 68) return "\\";
+      if (deg >= 68 && deg < 112) return "|";
+      return "/";
+    }
+
+    function quadPoint(p0, p1, p2, t) {
+      const u = 1 - t;
+      return {
+        x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x,
+        y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y,
+        dx: 2 * u * (p1.x - p0.x) + 2 * t * (p2.x - p1.x),
+        dy: 2 * u * (p1.y - p0.y) + 2 * t * (p2.y - p1.y),
+      };
+    }
+
+    // 1) SADECE KENAR ÇİZGİLERİNDEN oluşan buket kâğıdı
+    function addEdgePath(target, pts, opts = {}) {
+      const step = opts.step || 4.8;
+      const doubleStroke = opts.double !== false;
+      const alpha = opts.alpha ?? 1;
+      const size = opts.size || 10.5;
+      const layer = opts.layer || "back";
+      const bold = opts.bold !== false;
+      const forcedChar = opts.char || null;
+
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy);
+        const count = Math.max(2, Math.ceil(len / step));
+        const nx = -dy / (len || 1);
+        const ny = dx / (len || 1);
+        const ch = forcedChar || charForAngle(dx, dy);
+
+        for (let k = 0; k <= count; k++) {
+          const t = k / count;
+          const x = lerp(a.x, b.x, t);
+          const y = lerp(a.y, b.y, t);
+
+          target.push({
+            x,
+            y,
+            ch,
+            alpha,
+            size,
+            layer,
+            bold,
+            phase: rand() * Math.PI * 2,
+          });
+
+          if (doubleStroke && k % 2 === 0) {
+            target.push({
+              x: x + nx * 2.8,
+              y: y + ny * 2.8,
+              ch: ch === "|" ? ":" : ".",
+              alpha: alpha * 0.55,
+              size: size * 0.82,
+              layer,
+              bold: false,
+              phase: rand() * Math.PI * 2,
+            });
+          }
+        }
+      }
+    }
+
+    function addQuadEdge(target, p0, p1, p2, opts = {}) {
+      const segments = opts.segments || 16;
+      const pts = [];
+      for (let i = 0; i <= segments; i++) {
+        const q = quadPoint(p0, p1, p2, i / segments);
+        pts.push({ x: q.x, y: q.y });
+      }
+      addEdgePath(target, pts, opts);
+    }
+
+    const paperEdges = [];
+
+    // ARKA KENARLAR
+    addQuadEdge(
+      paperEdges,
+      { x: -18, y: 92 },
+      { x: -90, y: 26 },
+      { x: -156, y: -46 },
+      { layer: "back", size: 11.5, alpha: 1, step: 4.5 }
+    );
+    addQuadEdge(
+      paperEdges,
+      { x: 18, y: 92 },
+      { x: 90, y: 26 },
+      { x: 156, y: -46 },
+      { layer: "back", size: 11.5, alpha: 1, step: 4.5 }
+    );
+    addEdgePath(
+      paperEdges,
+      [
+        { x: -156, y: -46 },
+        { x: -144, y: -130 },
+        { x: -100, y: -166 },
+        { x: -66, y: -142 },
+      ],
+      { layer: "back", size: 11, alpha: 0.96, step: 4.6 }
+    );
+    addEdgePath(
+      paperEdges,
+      [
+        { x: 156, y: -46 },
+        { x: 144, y: -130 },
+        { x: 100, y: -166 },
+        { x: 66, y: -142 },
+      ],
+      { layer: "back", size: 11, alpha: 0.96, step: 4.6 }
+    );
+    addEdgePath(
+      paperEdges,
+      [
+        { x: -66, y: -142 },
+        { x: -36, y: -180 },
+        { x: 0, y: -192 },
+        { x: 36, y: -180 },
+        { x: 66, y: -142 },
+      ],
+      { layer: "back", size: 11, alpha: 0.95, step: 4.6 }
+    );
+
+    // ÖN KENARLAR (içi boş)
+    addQuadEdge(
+      paperEdges,
+      { x: -156, y: -46 },
+      { x: -100, y: -2 },
+      { x: -20, y: 92 },
+      { layer: "front", size: 10.5, alpha: 0.92, step: 4.8 }
+    );
+    addQuadEdge(
+      paperEdges,
+      { x: 156, y: -46 },
+      { x: 100, y: -2 },
+      { x: 20, y: 92 },
+      { layer: "front", size: 10.5, alpha: 0.92, step: 4.8 }
+    );
+    addQuadEdge(
+      paperEdges,
+      { x: -132, y: -22 },
+      { x: -62, y: 24 },
+      { x: 0, y: 42 },
+      { layer: "front", size: 9.5, alpha: 0.72, step: 5.8, double: false, bold: false }
+    );
+    addQuadEdge(
+      paperEdges,
+      { x: 132, y: -22 },
+      { x: 62, y: 24 },
+      { x: 0, y: 42 },
+      { layer: "front", size: 9.5, alpha: 0.72, step: 5.8, double: false, bold: false }
+    );
+    addQuadEdge(
+      paperEdges,
+      { x: -10, y: 92 },
+      { x: -36, y: 56 },
+      { x: -68, y: 18 },
+      { layer: "front", size: 8.5, alpha: 0.48, step: 6.5, double: false, bold: false }
+    );
+    addQuadEdge(
+      paperEdges,
+      { x: 10, y: 92 },
+      { x: 36, y: 56 },
+      { x: 68, y: 18 },
+      { layer: "front", size: 8.5, alpha: 0.48, step: 6.5, double: false, bold: false }
+    );
+
+    // ALT ETEK KENARLARI
+    addQuadEdge(
+      paperEdges,
+      { x: -16, y: 94 },
+      { x: -46, y: 142 },
+      { x: -72, y: 194 },
+      { layer: "front", size: 11.2, alpha: 0.98, step: 4.5 }
+    );
+    addQuadEdge(
+      paperEdges,
+      { x: 16, y: 94 },
+      { x: 46, y: 142 },
+      { x: 72, y: 194 },
+      { layer: "front", size: 11.2, alpha: 0.98, step: 4.5 }
+    );
+    addEdgePath(
+      paperEdges,
+      [
+        { x: -72, y: 194 },
+        { x: -36, y: 184 },
+        { x: 0, y: 199 },
+        { x: 36, y: 184 },
+        { x: 72, y: 194 },
+      ],
+      { layer: "front", size: 10.5, alpha: 0.94, step: 4.8 }
+    );
+
+    // 2) BÜYÜTÜLMÜŞ, DOLGUN VE NET AYRILMIŞ 8 GÜL
+    function createRose(config) {
+      const particles = [];
+      const layers = config.layers || 6;
+      let charIndex = Math.floor(rand() * ROSE_CHARS.length);
+
+      for (let l = 0; l < layers; l++) {
+        const lt = l / (layers - 1);
+        const baseR = lerp(4.2, config.radius, lt);
+        const petals = 5 + Math.floor(lt * 2);
+        const count = Math.floor(8 + l * 6.5);
+
+        for (let i = 0; i < count; i++) {
+          const theta = (i / count) * Math.PI * 2 + l * 0.62 + config.rotOffset;
+          const wave = Math.sin(theta * petals + l * 1.1) * (0.075 + lt * 0.035);
+          const r = baseR * (1 + wave);
+
+          const lx = Math.cos(theta) * r;
+          const ly = Math.sin(theta) * r * 0.86;
+
+          let color;
+          let size;
+          let isEdge = false;
+          if (l === 0) {
+            color = "rgb(188, 22, 86)";
+            size = 5.4;
+          } else if (l === layers - 1) {
+            color = wave > 0 ? "rgb(255, 220, 239)" : "rgb(255, 178, 219)";
+            size = 7.3;
+            isEdge = true;
+          } else {
+            const b = clamp(0.22 + lt * 0.72 + (wave > 0 ? 0.1 : -0.04), 0, 1);
+            const red = Math.round(lerp(180, 255, Math.pow(b, 0.62)));
+            const green = Math.round(lerp(24, 136, Math.pow(b, 1.75)));
+            const blue = Math.round(lerp(88, 196, Math.pow(b, 1.25)));
+            color = `rgb(${red},${green},${blue})`;
+            size = lerp(5.5, 6.9, lt);
+          }
+
+          const ch =
+            lt < 0.3
+              ? DARK_CHARS[charIndex % DARK_CHARS.length]
+              : ROSE_CHARS[charIndex % ROSE_CHARS.length];
+          charIndex++;
+
+          particles.push({
+            lx,
+            ly,
+            lt,
+            ch,
+            color,
+            size: size * (config.fontScale || 1),
+            phase: rand() * Math.PI * 2,
+            isEdge,
+          });
+        }
+      }
+
+      return { ...config, particles };
+    }
+
+    // Açılma sırası: 1. Ortadaki -> 2. Ortanın yukarısı -> 3-8. Saat yönünün tersine tek tek
+    const roses = [
+      createRose({
+        x: 0, y: -76, radius: 37, layers: 7, fontScale: 1.08,
+        rotOffset: 0.0, isCenter: true, openStart: 0.35, openDuration: 2.0,
+        stemCurve: 4, stemEndX: 1,
+      }),
+      createRose({
+        x: 0, y: -156, radius: 31, layers: 6, fontScale: 1.04,
+        rotOffset: 1.1, openStart: 3.6, openDuration: 1.7,
+        stemCurve: -15, stemEndX: -2,
+      }),
+      createRose({
+        x: -84, y: -118, radius: 31, layers: 6, fontScale: 1.04,
+        rotOffset: 0.4, openStart: 5.1, openDuration: 1.7,
+        stemCurve: -58, stemEndX: -9,
+      }),
+      createRose({
+        x: -110, y: -48, radius: 31, layers: 6, fontScale: 1.04,
+        rotOffset: 2.3, openStart: 6.6, openDuration: 1.7,
+        stemCurve: -72, stemEndX: -13,
+      }),
+      createRose({
+        x: -50, y: -6, radius: 31, layers: 6, fontScale: 1.04,
+        rotOffset: 0.2, openStart: 8.1, openDuration: 1.7,
+        stemCurve: -32, stemEndX: -5,
+      }),
+      createRose({
+        x: 50, y: -6, radius: 31, layers: 6, fontScale: 1.04,
+        rotOffset: 2.7, openStart: 9.6, openDuration: 1.7,
+        stemCurve: 32, stemEndX: 5,
+      }),
+      createRose({
+        x: 110, y: -48, radius: 31, layers: 6, fontScale: 1.04,
+        rotOffset: 0.8, openStart: 11.1, openDuration: 1.7,
+        stemCurve: 72, stemEndX: 13,
+      }),
+      createRose({
+        x: 84, y: -118, radius: 31, layers: 6, fontScale: 1.04,
+        rotOffset: 1.9, openStart: 12.6, openDuration: 1.7,
+        stemCurve: 58, stemEndX: 9,
+      }),
+    ];
+
+    // 3) HER GÜLÜN KENDİ YEŞİL SAPI
+    const stems = [];
+    for (let i = 0; i < roses.length; i++) {
+      const r = roses[i];
+      const p0 = { x: r.x, y: r.y };
+      const p2 = { x: r.stemEndX ?? r.x * 0.14, y: 92 };
+      const p1 = {
+        x: r.stemCurve ?? r.x * 0.62,
+        y: lerp(p0.y, p2.y, 0.5),
+      };
+      const pts = [];
+      const steps = 32;
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const q = quadPoint(p0, p1, p2, t);
+        pts.push({
+          x: q.x,
+          y: q.y,
+          ch: charForAngle(q.dx, q.dy),
+          t,
+          color: s % 3 === 0 ? "rgb(82, 200, 116)" : "rgb(44, 152, 78)",
+          size: 8.6,
+        });
+      }
+      stems.push(pts);
+    }
+
+    // Kurdele altından sarkan sap uçları
+    const lowerStems = [];
+    const lowerOffsets = [-13, -8, -3, 2, 7, 12];
+    for (let i = 0; i < lowerOffsets.length; i++) {
+      const ox = lowerOffsets[i];
+      const p0 = { x: ox * 0.5, y: 96 };
+      const p2 = { x: ox * 1.9 + (rand() - 0.5) * 6, y: 158 + rand() * 22 };
+      const p1 = { x: ox * 1.15, y: 130 };
+      const pts = [];
+      for (let s = 0; s <= 14; s++) {
+        const t = s / 14;
+        const q = quadPoint(p0, p1, p2, t);
+        pts.push({
+          x: q.x,
+          y: q.y,
+          ch: charForAngle(q.dx, q.dy),
+          color: "rgb(46, 140, 74)",
+          size: 8.2,
+          t,
+        });
+      }
+      lowerStems.push(pts);
+    }
+
+    // 4) BUKETTEN ÇIKAN YAPRAKLI BİTKİ DALLARI
+    const LEAF_CHARS = ["v", "y", "*", "#", "&", "o"];
+    const branches = [];
+
+    function createBranch(p0, p1, p2, config = {}) {
+      const stemPts = [];
+      const leaves = [];
+      const twigs = [];
+      const buds = [];
+      const segments = config.segments || 22;
+      const leafPairs = config.leafPairs || 4;
+      const swayPhase = rand() * Math.PI * 2;
+      const delay = config.delay ?? 0.55;
+      const hasBuds = Boolean(config.hasBuds);
+
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments;
+        const q = quadPoint(p0, p1, p2, t);
+        stemPts.push({
+          x: q.x,
+          y: q.y,
+          ch: charForAngle(q.dx, q.dy),
+          t,
+          color: t > 0.7 ? "rgb(100, 220, 128)" : "rgb(52, 175, 88)",
+          size: lerp(9.0, 7.2, t),
+        });
+      }
+
+      for (let k = 1; k <= leafPairs; k++) {
+        const t = lerp(0.24, 0.96, (k - 1) / Math.max(1, leafPairs - 1));
+        const q = quadPoint(p0, p1, p2, t);
+        const tangentAngle = Math.atan2(q.dy, q.dx);
+        const twigLen = lerp(19, 10, t) * (config.leafScale || 1);
+
+        const sides = k === leafPairs ? [0] : [-1, 1];
+        for (const side of sides) {
+          const branchAngle = tangentAngle + side * (0.68 + (rand() - 0.5) * 0.22);
+          const tx = q.x + Math.cos(branchAngle) * twigLen;
+          const ty = q.y + Math.sin(branchAngle) * twigLen;
+
+          if (side !== 0) {
+            const subSteps = 3;
+            for (let s = 1; s <= subSteps; s++) {
+              const st = s / subSteps;
+              twigs.push({
+                x: lerp(q.x, tx, st),
+                y: lerp(q.y, ty, st),
+                ch: charForAngle(Math.cos(branchAngle), Math.sin(branchAngle)),
+                t,
+                size: 7.4,
+                color: "rgb(66, 188, 98)",
+              });
+            }
+          }
+
+          if (!hasBuds || side !== 0) {
+            const ldx = Math.cos(branchAngle);
+            const ldy = Math.sin(branchAngle);
+            const nx = -ldy;
+            const ny = ldx;
+            const leafPattern = [
+              { f: 0.9, s: 0, ch: "v", col: "rgb(112, 232, 138)" },
+              { f: 1.25, s: -0.45, ch: "#", col: "rgb(65, 200, 102)" },
+              { f: 1.25, s: 0.45, ch: "*", col: "rgb(82, 212, 114)" },
+              { f: 1.6, s: 0, ch: LEAF_CHARS[Math.floor(rand() * LEAF_CHARS.length)], col: "rgb(142, 245, 165)" },
+            ];
+            for (const lp of leafPattern) {
+              const scale = (config.leafScale || 1) * (t > 0.8 ? 0.88 : 1.0);
+              leaves.push({
+                x: tx + (ldx * lp.f * 5.2 + nx * lp.s * 6.5) * scale,
+                y: ty + (ldy * lp.f * 5.2 + ny * lp.s * 6.5) * scale,
+                ch: lp.ch,
+                t,
+                color: lp.col,
+                size: (7.5 + (lp.f > 1.4 ? 0.8 : 0)) * scale,
+              });
+            }
+          }
+
+          if (hasBuds && (k === leafPairs || k === leafPairs - 1)) {
+            for (let b = 0; b < 3; b++) {
+              const ba = branchAngle + (b - 1) * 0.55;
+              buds.push({
+                x: tx + Math.cos(ba) * (7 + rand() * 5),
+                y: ty + Math.sin(ba) * (7 + rand() * 5),
+                ch: b === 1 ? "*" : "+",
+                t,
+                color: b === 1 ? "#fff4fa" : "#ffd0e6",
+                size: b === 1 ? 9.2 : 7.5,
+              });
+            }
+          }
+        }
+      }
+
+      return { stemPts, twigs, leaves, buds, swayPhase, delay };
+    }
+
+    branches.push(
+      createBranch({ x: -72, y: -126 }, { x: -86, y: -188 }, { x: -110, y: -216 }, { leafPairs: 4, delay: 0.58, hasBuds: true, leafScale: 0.95 }),
+      createBranch({ x: -12, y: -158 }, { x: -30, y: -194 }, { x: -50, y: -224 }, { leafPairs: 4, delay: 0.62, leafScale: 0.92 }),
+      createBranch({ x: 72, y: -126 }, { x: 86, y: -188 }, { x: 110, y: -216 }, { leafPairs: 4, delay: 0.60, hasBuds: true, leafScale: 0.95 }),
+      createBranch({ x: 12, y: -158 }, { x: 30, y: -194 }, { x: 50, y: -224 }, { leafPairs: 4, delay: 0.64, leafScale: 0.92 }),
+      createBranch({ x: -92, y: -112 }, { x: -138, y: -152 }, { x: -176, y: -166 }, { leafPairs: 5, delay: 0.54, leafScale: 0.98 }),
+      createBranch({ x: -110, y: -56 }, { x: -158, y: -96 }, { x: -198, y: -102 }, { leafPairs: 4, delay: 0.52, hasBuds: true, leafScale: 0.92 }),
+      createBranch({ x: 92, y: -112 }, { x: 138, y: -152 }, { x: 176, y: -166 }, { leafPairs: 5, delay: 0.56, leafScale: 0.98 }),
+      createBranch({ x: 110, y: -56 }, { x: 158, y: -96 }, { x: 198, y: -102 }, { leafPairs: 4, delay: 0.53, hasBuds: true, leafScale: 0.92 }),
+      createBranch({ x: -104, y: -40 }, { x: -146, y: -52 }, { x: -184, y: -36 }, { leafPairs: 4, delay: 0.50, leafScale: 0.92 }),
+      createBranch({ x: 104, y: -40 }, { x: 146, y: -52 }, { x: 184, y: -36 }, { leafPairs: 4, delay: 0.51, leafScale: 0.92 }),
+      createBranch({ x: 0, y: -162 }, { x: 6, y: -198 }, { x: -4, y: -230 }, { leafPairs: 3, delay: 0.66, hasBuds: true, leafScale: 0.85 })
+    );
+
+    // 5) KURDELE FİYONK
+    const bowChars = [];
+    for (const side of [-1, 1]) {
+      for (let a = 0; a < Math.PI * 2; a += 0.21) {
+        for (const fill of [0.68, 1.0]) {
+          const x = side * (36 + Math.cos(a) * 32 * fill);
+          const y = 92 + Math.sin(a) * 18 * fill + Math.cos(a) * side * 3;
+          bowChars.push({
+            x,
+            y,
+            ch: BOW_CHARS[Math.floor(rand() * BOW_CHARS.length)],
+            alpha: fill === 1.0 ? 0.98 : 0.65,
+            size: 8.8,
+          });
+        }
+      }
+      for (let k = 0; k <= 1; k += 0.055) {
+        const x = side * (10 + k * 48) + Math.sin(k * 5) * 4 * side;
+        const y = 104 + k * 78;
+        bowChars.push({
+          x,
+          y,
+          ch: BOW_CHARS[Math.floor(rand() * BOW_CHARS.length)],
+          alpha: 0.86,
+          size: 8.5,
+        });
+      }
+    }
+    for (let dx = -10; dx <= 10; dx += 5) {
+      for (let dy = -6; dy <= 6; dy += 6) {
+        bowChars.push({ x: dx, y: 94 + dy, ch: "♥", alpha: 1, size: 9.5 });
+      }
+    }
+
+    // 6) ARKA PLANDA SÜZÜLEN HARFLER / KALPLER
+    const floaters = [];
+    const FLOAT_CHARS = "♥*+.SELENAY";
+    for (let i = 0; i < 34; i++) {
+      floaters.push({
+        x: rand(),
+        y: rand(),
+        vy: 0.014 + rand() * 0.022,
+        vx: (rand() - 0.5) * 0.01,
+        ch: FLOAT_CHARS[Math.floor(rand() * FLOAT_CHARS.length)],
+        size: 10 + rand() * 7,
+        alpha: 0.22 + rand() * 0.45,
+      });
+    }
+
+    // Daktilo yazıları
+    const TOP_MSG = "İyi ki varsın,";
+    const BOTTOM_MSG = "Her Şeyim, Selenayım";
+
+    function updateTypewriter(elapsed) {
+      const topProgress = clamp((elapsed - 1.4) / 1.5, 0, 1);
+      const topStr = TOP_MSG.slice(0, Math.floor(topProgress * TOP_MSG.length));
+      topTextEl.innerHTML =
+        topStr + (topProgress > 0 && topProgress < 1 ? '<span class="cursor"></span>' : "");
+
+      const botProgress = clamp((elapsed - 12.2) / 2.2, 0, 1);
+      const botStr = BOTTOM_MSG.slice(0, Math.floor(botProgress * BOTTOM_MSG.length));
+      const showHeart = elapsed > 14.5;
+      bottomTextEl.innerHTML =
+        botStr +
+        (showHeart ? ' <span class="heart">♥</span>' : "") +
+        (botProgress > 0 && botProgress < 1 ? '<span class="cursor"></span>' : "");
+    }
+
+    function drawPaperLayer(layer, cx, cy, scale, alphaFactor, elapsed) {
+      if (alphaFactor <= 0) return;
+      ctx.save();
+      ctx.shadowColor = "rgba(255, 225, 240, 0.55)";
+      ctx.shadowBlur = 4;
+      ctx.fillStyle = "#f7eef3";
+
+      for (let i = 0; i < paperEdges.length; i++) {
+        const ep = paperEdges[i];
+        if (ep.layer !== layer) continue;
+        const twinkle = 0.88 + 0.12 * Math.sin(elapsed * 2.2 + ep.phase);
+        ctx.globalAlpha = ep.alpha * alphaFactor * twinkle;
+        ctx.font = `${ep.bold ? "700 " : ""}${Math.max(6, ep.size * scale)}px "Courier New", monospace`;
+        ctx.fillText(ep.ch, cx + ep.x * scale, cy + ep.y * scale);
+      }
+      ctx.restore();
+    }
+
+    function drawBranches(cx, cy, scale, elapsed) {
+      for (let i = 0; i < branches.length; i++) {
+        const br = branches[i];
+        const startT = 2.0 + br.delay * 2.0;
+        const grow = easeOutCubic(clamp((elapsed - startT) / 1.8, 0, 1));
+        if (grow <= 0) continue;
+
+        const sway = Math.sin(elapsed * 1.15 + br.swayPhase) * 3.0;
+
+        for (let j = 0; j < br.stemPts.length; j++) {
+          const sp = br.stemPts[j];
+          if (sp.t > grow) break;
+          const off = sp.t * sp.t * sway;
+          ctx.globalAlpha = 0.94;
+          ctx.fillStyle = sp.color;
+          ctx.font = `700 ${Math.max(6, sp.size * scale)}px "Courier New", monospace`;
+          ctx.fillText(sp.ch, cx + (sp.x + off) * scale, cy + sp.y * scale);
+        }
+
+        for (let j = 0; j < br.twigs.length; j++) {
+          const tw = br.twigs[j];
+          if (tw.t > grow) break;
+          const off = tw.t * tw.t * sway;
+          ctx.globalAlpha = 0.88;
+          ctx.fillStyle = tw.color;
+          ctx.font = `700 ${Math.max(5.5, tw.size * scale)}px "Courier New", monospace`;
+          ctx.fillText(tw.ch, cx + (tw.x + off) * scale, cy + tw.y * scale);
+        }
+
+        for (let j = 0; j < br.leaves.length; j++) {
+          const lf = br.leaves[j];
+          if (lf.t > grow) break;
+          const leafPop = easeOutCubic(clamp((grow - lf.t) * 4.5, 0.25, 1));
+          const off = lf.t * lf.t * sway;
+          ctx.globalAlpha = 0.94 * leafPop;
+          ctx.fillStyle = lf.color;
+          ctx.font = `700 ${Math.max(6, lf.size * scale * leafPop)}px "Courier New", monospace`;
+          ctx.fillText(lf.ch, cx + (lf.x + off) * scale, cy + lf.y * scale);
+        }
+
+        for (let j = 0; j < br.buds.length; j++) {
+          const bd = br.buds[j];
+          if (bd.t > grow) break;
+          const off = bd.t * bd.t * sway;
+          ctx.globalAlpha = 0.95;
+          ctx.fillStyle = bd.color;
+          ctx.font = `700 ${Math.max(6, bd.size * scale)}px "Courier New", monospace`;
+          ctx.fillText(bd.ch, cx + (bd.x + off) * scale, cy + bd.y * scale);
+        }
+      }
+    }
+
+    function drawTag(cx, cy, scale, elapsed) {
+      const appear = easeOutCubic(clamp((elapsed - 3.1) / 1.2, 0, 1));
+      if (appear <= 0) return;
+
+      const ax = cx + 16 * scale;
+      const ay = cy + 96 * scale;
+      const sway = Math.sin(elapsed * 1.6) * 0.05;
+      const tx = ax + 92 * scale;
+      const ty = ay + 46 * scale;
+
+      ctx.save();
+      ctx.globalAlpha = appear;
+      ctx.strokeStyle = "rgba(255, 215, 232, 0.85)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.quadraticCurveTo(ax + 44 * scale, ay + 4 * scale, tx - 36 * scale, ty - 14 * scale);
+      ctx.stroke();
+
+      ctx.translate(tx, ty);
+      ctx.rotate(0.36 + sway);
+      const w = 104 * scale;
+      const h = 32 * scale;
+      ctx.fillStyle = "#000000";
+      ctx.strokeStyle = "rgba(255, 215, 235, 0.92)";
+      ctx.lineWidth = 1.25;
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.strokeRect(-w / 2, -h / 2, w, h);
+
+      ctx.fillStyle = "#fff0f6";
+      ctx.font = `700 ${Math.max(9.5, 12 * scale)}px "Courier New", monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Selenayıma", 0, 1);
+      ctx.restore();
+    }
+
+    let lastFrame = performance.now();
+
+    function render(now) {
+      const dt = clamp((now - lastFrame) / 1000, 0, 0.05);
+      lastFrame = now;
+
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      // Arka planda süzülen kalp ve harfler (giriş ekranında da canlı görünür)
+      for (let i = 0; i < floaters.length; i++) {
+        const f = floaters[i];
+        f.y += f.vy * dt;
+        f.x += f.vx * dt;
+        if (f.y > 1.05) {
+          f.y = -0.05;
+          f.x = rand();
+        }
+        ctx.globalAlpha = f.alpha;
+        ctx.fillStyle = "#ff4f93";
+        ctx.font = `${f.size}px "Courier New", monospace`;
+        ctx.fillText(f.ch, f.x * W, f.y * H);
+      }
+      ctx.globalAlpha = 1;
+
+      if (!started) {
+        requestAnimationFrame(render);
+        return;
+      }
+
+      const elapsed = (now - startTime) / 1000;
+
+      // Mobil ekranlarda üst/alt yazı ve butonlarla çakışmayan ölçek ve merkezleme
+      const baseScale = Math.min(W / 450, Math.max(120, H - 190) / 480);
+      const zoomOutT = easeInOutCubic(clamp((elapsed - 2.2) / 1.7, 0, 1));
+      const scale = baseScale * lerp(1.6, 1.0, zoomOutT);
+      const cx = W * 0.5;
+      const cyStart = H * 0.5 - 15 + 121.6 * baseScale;
+      const cyEnd = H * 0.5 - 25 + 23 * baseScale;
+      const cy = lerp(cyStart, cyEnd, zoomOutT);
+
+      const wrapAlpha = easeOutCubic(clamp((elapsed - 2.1) / 1.5, 0, 1));
+      const stemGrow = easeOutCubic(clamp((elapsed - 2.0) / 1.6, 0, 1));
+
+      // 1) Buket kâğıdının arka kenarları
+      drawPaperLayer("back", cx, cy, scale, wrapAlpha, elapsed);
+
+      // 2) Her gülün kendi yeşil sapı
+      if (stemGrow > 0) {
+        for (let i = 0; i < stems.length; i++) {
+          const st = stems[i];
+          for (let j = 0; j < st.length; j++) {
+            const p = st[j];
+            if (p.t > stemGrow) break;
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle = p.color;
+            ctx.font = `700 ${Math.max(5.5, p.size * scale)}px "Courier New", monospace`;
+            ctx.fillText(p.ch, cx + p.x * scale, cy + p.y * scale);
+          }
+        }
+        for (let i = 0; i < lowerStems.length; i++) {
+          const st = lowerStems[i];
+          for (let j = 0; j < st.length; j++) {
+            const p = st[j];
+            if (p.t > stemGrow) break;
+            ctx.globalAlpha = 0.72;
+            ctx.fillStyle = p.color;
+            ctx.font = `700 ${Math.max(5.5, p.size * scale)}px "Courier New", monospace`;
+            ctx.fillText(p.ch, cx + p.x * scale, cy + p.y * scale);
+          }
+        }
+      }
+
+      // 3) Bitki dalları
+      drawBranches(cx, cy, scale, elapsed);
+
+      // 4) Sırayla ve içten dışa kıvrılarak açılan 8 gül
+      for (let r = 0; r < roses.length; r++) {
+        const rose = roses[r];
+        const rx = cx + rose.x * scale;
+        const ry = cy + rose.y * scale;
+        const bloomP = clamp((elapsed - rose.openStart) / rose.openDuration, 0, 1);
+
+        if (bloomP <= 0) {
+          if (!rose.isCenter) {
+            const budAlpha = easeOutCubic(clamp((elapsed - 2.9) / 0.7, 0, 1));
+            if (budAlpha > 0) {
+              ctx.globalAlpha = budAlpha * 0.9;
+              ctx.fillStyle = "rgb(205, 58, 120)";
+              ctx.font = `700 ${Math.max(6, 8.2 * scale)}px "Courier New", monospace`;
+              ctx.fillText("*", rx, ry - 2 * scale);
+
+              ctx.fillStyle = "rgb(82, 208, 118)";
+              ctx.font = `700 ${Math.max(5.5, 6.8 * scale)}px "Courier New", monospace`;
+              ctx.fillText("\\", rx - 4 * scale, ry + 3 * scale);
+              ctx.fillText("v", rx, ry + 5 * scale);
+              ctx.fillText("/", rx + 4 * scale, ry + 3 * scale);
+            }
+          }
+          continue;
+        }
+
+        const bloomOverall = easeOutCubic(bloomP);
+
+        const maskR = rose.radius * bloomOverall * scale * 1.06;
+        const grad = ctx.createRadialGradient(rx, ry, maskR * 0.35, rx, ry, maskR);
+        grad.addColorStop(0, "rgba(0, 0, 0, 0.96)");
+        grad.addColorStop(0.76, "rgba(0, 0, 0, 0.78)");
+        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(rx, ry, maskR, 0, Math.PI * 2);
+        ctx.fill();
+
+        const calyxY = ry + rose.radius * lerp(0.18, 0.87, bloomOverall) * scale;
+        const calyxSpread = lerp(4.2, 8.0, bloomOverall) * scale;
+        ctx.globalAlpha = clamp(bloomOverall * 1.3, 0, 0.95);
+        ctx.fillStyle = "rgb(82, 208, 118)";
+        ctx.font = `700 ${Math.max(5.5, lerp(6.6, 8.4, bloomOverall) * scale)}px "Courier New", monospace`;
+        ctx.fillText("\\", rx - calyxSpread, calyxY - 1.5 * scale);
+        ctx.fillText("v", rx, calyxY + 1.5 * scale);
+        ctx.fillText("/", rx + calyxSpread, calyxY - 1.5 * scale);
+
+        for (let i = 0; i < rose.particles.length; i++) {
+          const p = rose.particles[i];
+          const layerT = easeOutCubic(clamp((bloomP - p.lt * 0.45) / 0.55, 0, 1));
+          if (layerT <= 0.01) continue;
+
+          const twist = (1 - layerT) * 0.48;
+          const cosT = Math.cos(twist);
+          const sinT = Math.sin(twist);
+          const expand = 0.14 + 0.86 * layerT;
+          const px = rx + (p.lx * cosT - p.ly * sinT) * expand * scale;
+          const py = ry + (p.lx * sinT + p.ly * cosT) * expand * scale;
+          const pulse = 0.92 + 0.08 * Math.sin(elapsed * 2.4 + p.phase);
+
+          ctx.globalAlpha = clamp(layerT * 1.35, 0, 1) * (p.isEdge ? 1.0 : 0.94) * pulse;
+          ctx.fillStyle = p.color;
+          ctx.font = `700 ${Math.max(5.2, p.size * scale)}px "Courier New", monospace`;
+          ctx.fillText(p.ch, px, py);
+        }
+      }
+
+      // 5) Buket kâğıdının ön kenarları
+      drawPaperLayer("front", cx, cy, scale, wrapAlpha, elapsed);
+
+      // 6) Kurdele fiyonk
+      if (wrapAlpha > 0) {
+        ctx.fillStyle = "#ffc4de";
+        for (let i = 0; i < bowChars.length; i++) {
+          const b = bowChars[i];
+          ctx.globalAlpha = b.alpha * wrapAlpha;
+          ctx.font = `700 ${Math.max(5.5, b.size * scale)}px "Courier New", monospace`;
+          ctx.fillText(b.ch, cx + b.x * scale, cy + b.y * scale);
+        }
+      }
+
+      ctx.globalAlpha = 1;
+
+      // 7) Sallanan etiket ("Selenayıma")
+      drawTag(cx, cy, scale, elapsed);
+
+      updateTypewriter(elapsed);
+      requestAnimationFrame(render);
+    }
+
+    replayBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      startTime = performance.now();
+      topTextEl.innerHTML = "";
+      bottomTextEl.innerHTML = "";
+      if (!userPaused) {
+        if (bgMusic.readyState > 0) bgMusic.currentTime = 0;
+        bgMusic.play().catch(() => {});
+      }
+    });
+
+    requestAnimationFrame(render);
+    tryAutoStart();
+  </script>
+</body>
+</html>
